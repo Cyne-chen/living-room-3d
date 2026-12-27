@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>客厅 3D 实景预览 · Google Filament</title>
+  <style>
+    :root {
+      --glass-bg: rgba(16, 18, 24, 0.66);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --warm-accent: #f0ca8a;
+      --white-accent: #dcecff;
+      --text-main: #f6f4ef;
+      --text-sub: rgba(246, 244, 239, 0.76);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0c1018;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      touch-action: none;
+    }
+
+    #viewport-host {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #viewport-host canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at 50% 35%, #1e2431 0%, #0b0f17 100%);
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+      padding: 24px;
+    }
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--warm-accent);
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .progress-track {
+      width: 180px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 15%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e5b76e, #f8dfad);
+      transition: width 0.25s ease;
+    }
+    #loader-text {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      letter-spacing: 0.3px;
+      text-align: center;
+      max-width: 340px;
+      line-height: 1.55;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .title-pill {
+      pointer-events: auto;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 8px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .title-pill h1 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .engine-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #d6e4ff;
+    }
+    .title-pill span.sub {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    /* Segmented Warm / White Light Switch */
+    .light-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      gap: 3px;
+    }
+    .light-opt {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.22s ease, color 0.22s ease, transform 0.12s ease;
+    }
+    .light-opt:active {
+      transform: scale(0.95);
+    }
+    .light-opt.active[data-mode="warm"] {
+      background: var(--warm-accent);
+      color: #1c150c;
+      box-shadow: 0 0 12px rgba(240, 202, 138, 0.45);
+    }
+    .light-opt.active[data-mode="white"] {
+      background: var(--white-accent);
+      color: #0e1929;
+      box-shadow: 0 0 12px rgba(220, 236, 255, 0.45);
+    }
+
+    .icon-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tool-btn {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 17px;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+    }
+    .tool-btn:active {
+      transform: scale(0.95);
+    }
+    .tool-btn.active {
+      background: var(--warm-accent);
+      color: #181512;
+      border-color: transparent;
+    }
+
+    #hint-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px);
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(16, 18, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    #hint-toast.fade {
+      opacity: 0;
+    }
+
+    /* Bottom Preset Bar */
+    .bottom-bar {
+      position: fixed;
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .preset-strip {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 24px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+    .preset-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      padding: 8px 13px;
+      border-radius: 18px;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    }
+    .preset-btn:active {
+      transform: scale(0.95);
+    }
+    .preset-btn.active {
+      background: var(--warm-accent);
+      color: #181512;
+      font-weight: 600;
+    }
+
+    body.ui-hidden .title-pill,
+    body.ui-hidden .bottom-bar,
+    body.ui-hidden .hideable-btn {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+    }
+
+    @media (min-width: 768px) {
+      .title-pill { padding: 10px 16px; }
+      .title-pill h1 { font-size: 15px; }
+      .preset-btn { padding: 9px 16px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-host"></div>
+
+  <div id="loader">
+    <div class="spinner" id="loader-spin"></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div id="loader-text">正在加载 Google Filament 3D 引擎…</div>
+  </div>
+
+  <div class="top-bar">
+    <div class="title-pill">
+      <h1>客厅 3D 实景 <span class="engine-badge" id="engine-badge">Filament</span></h1>
+      <span class="sub">单指旋转 · 双指缩放/平移 · 双击复位</span>
+    </div>
+    <div class="top-actions">
+      <div class="light-switch hideable-btn" id="light-switch" role="group" aria-label="灯光色温切换">
+        <button class="light-opt active" data-mode="warm">🔆 暖光</button>
+        <button class="light-opt" data-mode="white">❄️ 白光</button>
+      </div>
+      <div class="icon-row">
+        <button class="tool-btn hideable-btn" id="btn-ceil" title="隐藏/显示吊顶">🏠 顶面</button>
+        <button class="tool-btn hideable-btn" id="btn-tour" title="开启/关闭缓慢巡航">🎬 巡航</button>
+        <button class="tool-btn" id="btn-ui" title="显示/隐藏界面">👁 隐藏</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint-toast">顶部可随时切换「暖光 / 白光」，底部切换机位</div>
+
+  <div class="bottom-bar">
+    <div class="preset-strip" id="preset-strip">
+      <button class="preset-btn active" data-preset="photo">原图视角</button>
+      <button class="preset-btn" data-preset="divider">书法隔断</button>
+      <button class="preset-btn" data-preset="window">夜景阳台</button>
+      <button class="preset-btn" data-preset="tv">电视区域</button>
+      <button class="preset-btn" data-preset="top">俯视户型</button>
+    </div>
+  </div>
+
+  <script src="./filament.js"></script>
+  <script>
+    (function () {
+      const host = document.getElementById("viewport-host");
+      const loaderEl = document.getElementById("loader");
+      const loaderSpin = document.getElementById("loader-spin");
+      const loaderText = document.getElementById("loader-text");
+      const progressFill = document.getElementById("progress-fill");
+      const engineBadge = document.getElementById("engine-badge");
+      const hintToast = document.getElementById("hint-toast");
+
+      const initModeParam = new URLSearchParams(window.location.search).get("light");
+      const INITIAL_LIGHT_MODE = (initModeParam === "white") ? "white" : "warm";
+      const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+      const PRESETS = {
+        photo:   { eye: [2.78, 1.46,  1.35], target: [1.66, 1.28, -4.35], cutaway: false },
+        divider: { eye: [2.45, 1.48, -1.10], target: [0.32, 1.48, -3.10], cutaway: false },
+        window:  { eye: [2.10, 1.40, -1.65], target: [2.30, 1.30, -5.45], cutaway: false },
+        tv:      { eye: [1.30, 1.25, -0.75], target: [3.92, 0.85, -2.55], cutaway: false },
+        top:     { eye: [2.15, 6.45,  1.65], target: [2.15, 0.35, -2.55], cutaway: true  }
+      };
+
+      function setProgress(pct, msg) {
+        progressFill.style.width = pct + "%";
+        if (msg) loaderText.textContent = msg;
+      }
+
+      function showFatal(msg) {
+        loaderEl.classList.remove("hidden");
+        loaderSpin.style.display = "none";
+        loaderText.textContent = msg;
+      }
+
+      function createFreshCanvas() {
+        host.innerHTML = "";
+        const c = document.createElement("canvas");
+        host.appendChild(c);
+        return c;
+      }
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = src;
+          s.async = false;
+          s.onload = resolve;
+          s.onerror = () => reject(new Error("脚本加载失败: " + src));
+          document.head.appendChild(s);
+        });
+      }
+
+      // Procedural Interior Cove Cubemap IBL
+      function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+      function evalRoomRadiance(dx, dy, dz, tint, blur) {
+        const tr = tint[0], tg = tint[1], tb = tint[2];
+        if (dy > 0.25) {
+          const t = (dy - 0.25) / 0.75;
+          const radial = Math.hypot(dx, dz);
+          const coveBand = Math.exp(-Math.pow((radial - 0.52) / (0.16 + blur * 0.35), 2));
+          const bias = (dz < 0.2 ? 1.0 : 0.75) * (dx > -0.3 ? 1.0 : 0.65);
+          const baseCeil = 0.58 + 0.20 * t;
+          const coveBoost = (1.65 - blur * 0.85) * coveBand * bias;
+          return [(baseCeil + coveBoost) * tr, (baseCeil + coveBoost) * tg, (baseCeil + coveBoost) * tb];
+        }
+        if (dz < -0.58 && dy > -0.25 && dy < 0.38) {
+          const winMix = clamp01((-dz - 0.58) / 0.25) * (1.0 - blur * 0.55);
+          return [
+            0.42 * tr * (1 - winMix) + 0.03 * winMix,
+            0.40 * tg * (1 - winMix) + 0.06 * winMix,
+            0.37 * tb * (1 - winMix) + 0.13 * winMix
+          ];
+        }
+        if (dy < -0.20) {
+          const fl = 0.32 + 0.12 * (1.0 + dy);
+          return [fl * tr * 1.04, fl * tg * 0.96, fl * tb * 0.84];
+        }
+        const upGrad = 0.36 + 0.22 * clamp01((dy + 0.2) / 0.5);
+        return [upGrad * tr, upGrad * tg * 0.98, upGrad * tb * 0.94];
+      }
+
+      function cubemapDir(face, u, v) {
+        let x = 0, y = 0, z = 0;
+        switch (face) {
+          case 0: x =  1; y = -v; z = -u; break;
+          case 1: x = -1; y = -v; z =  u; break;
+          case 2: x =  u; y =  1; z =  v; break;
+          case 3: x =  u; y = -1; z = -v; break;
+          case 4: x =  u; y = -v; z =  1; break;
+          case 5: x = -u; y = -v; z = -1; break;
+        }
+        const inv = 1.0 / Math.hypot(x, y, z);
+        return [x * inv, y * inv, z * inv];
+      }
+
+      function buildCubemapTexture(engine, baseSize, levels, tint) {
+        const tex = Filament.Texture.Builder()
+          .width(baseSize)
+          .height(baseSize)
+          .levels(levels)
+          .sampler(Filament.Texture$Sampler.SAMPLER_CUBEMAP)
+          .format(Filament.Texture$InternalFormat.RGBA8)
+          .build(engine);
+
+        for (let lv = 0; lv < levels; lv++) {
+          const sz = Math.max(1, baseSize >> lv);
+          const blur = lv / Math.max(1, levels - 1);
+          const buf = new Uint8Array(6 * sz * sz * 4);
+          let ptr = 0;
+          for (let face = 0; face < 6; face++) {
+            for (let py = 0; py < sz; py++) {
+              const v = ((py + 0.5) / sz) * 2.0 - 1.0;
+              for (let px = 0; px < sz; px++) {
+                const u = ((px + 0.5) / sz) * 2.0 - 1.0;
+                const d = cubemapDir(face, u, v);
+                const col = evalRoomRadiance(d[0], d[1], d[2], tint, blur);
+                buf[ptr++] = Math.round(clamp01(col[0] * 0.65) * 255);
+                buf[ptr++] = Math.round(clamp01(col[1] * 0.65) * 255);
+                buf[ptr++] = Math.round(clamp01(col[2] * 0.65) * 255);
+                buf[ptr++] = 255;
+              }
+            }
+          }
+          const pbd = Filament.PixelBuffer(buf, Filament.PixelDataFormat.RGBA, Filament.PixelDataType.UBYTE);
+          tex.setImageCube(engine, lv, pbd);
+        }
+        return tex;
+      }
+
+      function makeInteriorSH(tint) {
+        const r = tint[0], g = tint[1], b = tint[2];
+        return new Float32Array([
+           0.62 * r,  0.60 * g,  0.58 * b,
+           0.24 * r,  0.23 * g,  0.22 * b,
+           0.06 * r,  0.05 * g,  0.03 * b,
+           0.04 * r,  0.04 * g,  0.04 * b,
+           0.00,      0.00,      0.00,
+           0.00,      0.00,      0.00,
+           0.08 * r,  0.08 * g,  0.07 * b,
+           0.00,      0.00,      0.00,
+           0.00,      0.00,      0.00
+        ]);
+      }
+
+      // ==========================================
+      // BOOT: FETCH GLB + STREAM FILAMENT WASM IN PARALLEL (FAST ON iPhone!)
+      // ==========================================
+      async function boot() {
+        try {
+          setProgress(20, "正在下载客厅 3D 模型…");
+          const glbResp = await fetch("./living_room_scene.glb");
+          if (!glbResp.ok) throw new Error("模型下载失败 (" + glbResp.status + ")");
+          const glbBytes = new Uint8Array(await glbResp.arrayBuffer());
+          setProgress(55, "正在初始化 Google Filament 渲染引擎…");
+          tryStartFilament(glbBytes);
+        } catch (err) {
+          showFatal("资源加载失败，请检查网络后刷新重试：" + (err && err.message ? err.message : err));
+        }
+      }
+
+      function tryStartFilament(glbBytes) {
+        const canvas = createFreshCanvas();
+        const glOpts = {
+          antialias: false,
+          alpha: false,
+          depth: true,
+          failIfMajorPerformanceCaveat: false
+        };
+        let gl2 = null;
+        try { gl2 = canvas.getContext("webgl2", glOpts); } catch (e) { gl2 = null; }
+        if (!gl2 || typeof Filament !== "function") {
+          tryStartThreeFallback(glbBytes, "WebGL2 不可用");
+          return;
+        }
+
+        Filament({ locateFile: (path) => "./" + path })
+          .then((module) => {
+            Filament = Object.assign(module, Filament);
+            Filament.loadClassExtensions();
+            setProgress(82, "正在解析 3D 场景与材质…");
+            runFilament(canvas, glOpts, glbBytes);
+          })
+          .catch((err) => {
+            console.warn("Filament init failed, falling back:", err);
+            tryStartThreeFallback(glbBytes, err && err.message ? err.message : "Filament 启动失败");
+          });
+      }
+
+      function runFilament(canvas, glOpts, glbBytes) {
+        engineBadge.textContent = "Filament";
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const engine = Filament.Engine.create(canvas, glOpts);
+        if (!engine || !engine.context) {
+          tryStartThreeFallback(glbBytes, "WebGL2 上下文创建失败");
+          return;
+        }
+        let filamentAlive = true;
+        canvas.addEventListener("webglcontextlost", (ev) => {
+          ev.preventDefault();
+          if (filamentAlive) {
+            filamentAlive = false;
+            tryStartThreeFallback(glbBytes, "WebGL2 上下文重置");
+          }
+        }, false);
+        window.addEventListener("pagehide", () => {
+          filamentAlive = false;
+          try { Filament.Engine.destroy(engine); } catch (e) {}
+        });
+
+        const scene = engine.createScene();
+        const swapChain = engine.createSwapChain();
+        const renderer = engine.createRenderer();
+        const view = engine.createView();
+
+        renderer.setClearOptions({
+          clearColor: [0.03, 0.05, 0.09, 1.0],
+          clear: true,
+          discard: true
+        });
+
+        const camEntity = Filament.EntityManager.get().create();
+        const camera = engine.createCamera(camEntity);
+        camera.setExposure(11.5, 1.0 / 125.0, 100.0);
+
+        view.setScene(scene);
+        view.setCamera(camera);
+        view.setPostProcessingEnabled(true);
+        view.setAntiAliasing(Filament.View$AntiAliasing.FXAA);
+
+        const skybox = Filament.Skybox.Builder()
+          .color([0.025, 0.045, 0.085, 1.0])
+          .build(engine);
+        scene.setSkybox(skybox);
+
+        const cgWarm = Filament.ColorGrading.Builder()
+          .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
+          .whiteBalance(0.11, 0.015)
+          .contrast(1.03)
+          .saturation(1.04)
+          .build(engine);
+
+        const cgWhite = Filament.ColorGrading.Builder()
+          .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
+          .whiteBalance(-0.14, -0.01)
+          .contrast(1.03)
+          .saturation(0.96)
+          .build(engine);
+
+        const reflWarm = buildCubemapTexture(engine, 64, 7, [1.10, 0.88, 0.62]);
+        let iblWarm;
+        try {
+          iblWarm = Filament.IndirectLight.Builder()
+            .reflections(reflWarm)
+            .irradianceSh(3, makeInteriorSH([1.08, 0.88, 0.62]))
+            .intensity(46000.0)
+            .build(engine);
+        } catch (e) {
+          iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).intensity(46000.0).build(engine);
+        }
+
+        const reflWhite = buildCubemapTexture(engine, 64, 7, [0.92, 0.99, 1.12]);
+        let iblWhite;
+        try {
+          iblWhite = Filament.IndirectLight.Builder()
+            .reflections(reflWhite)
+            .irradianceSh(3, makeInteriorSH([0.92, 0.99, 1.10]))
+            .intensity(52000.0)
+            .build(engine);
+        } catch (e) {
+          iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).intensity(52000.0).build(engine);
+        }
+
+        const lm = engine.getLightManager();
+        const em = Filament.EntityManager.get();
+
+        const dirLight = em.create();
+        Filament.LightManager.Builder(Filament.LightManager$Type.DIRECTIONAL)
+          .color([1.0, 0.86, 0.64])
+          .intensity(42000.0)
+          .direction([-0.48, -0.82, -0.32])
+          .castShadows(false)
+          .build(engine, dirLight);
+        scene.addEntity(dirLight);
+
+        function createPointLight(pos, intensity, falloff, color) {
+          const e = em.create();
+          Filament.LightManager.Builder(Filament.LightManager$Type.POINT)
+            .color(color)
+            .intensity(intensity)
+            .position(pos)
+            .falloff(falloff)
+            .build(engine, e);
+          scene.addEntity(e);
+          return e;
+        }
+
+        const ptBackL  = createPointLight([1.10, 2.48, -3.72], 170000.0, 9.5, [1.0, 0.84, 0.60]);
+        const ptBackC  = createPointLight([2.15, 2.48, -3.72], 195000.0, 9.5, [1.0, 0.84, 0.60]);
+        const ptBackR  = createPointLight([3.30, 2.48, -3.72], 185000.0, 9.5, [1.0, 0.84, 0.60]);
+        const ptRight1 = createPointLight([3.58, 2.48, -2.35], 160000.0, 9.5, [1.0, 0.84, 0.60]);
+        const ptRight2 = createPointLight([3.58, 2.48, -0.45], 160000.0, 9.5, [1.0, 0.84, 0.60]);
+        const ptFront  = createPointLight([2.05, 2.48,  0.80], 190000.0, 10.5, [1.0, 0.84, 0.60]);
+        const ptCenter = createPointLight([2.00, 2.38, -1.70], 145000.0, 10.0, [1.0, 0.86, 0.66]);
+        createPointLight([2.15, 1.45, -5.20], 26000.0, 6.5, [0.35, 0.55, 0.92]);
+
+        const covePoints = [
+          { entity: ptBackL,  base: 170000.0 },
+          { entity: ptBackC,  base: 195000.0 },
+          { entity: ptBackR,  base: 185000.0 },
+          { entity: ptRight1, base: 160000.0 },
+          { entity: ptRight2, base: 160000.0 },
+          { entity: ptFront,  base: 190000.0 },
+          { entity: ptCenter, base: 145000.0 }
+        ];
+
+        const LIGHT_PROFILES = {
+          warm: {
+            ibl: iblWarm, cg: cgWarm,
+            dirColor: [1.0, 0.86, 0.64], dirIntensity: 42000.0,
+            coveColor: [1.0, 0.82, 0.56], coveMul: 1.0,
+            ledBright: [3.2, 2.45, 1.55], ledSoft: [1.1, 0.85, 0.55]
+          },
+          white: {
+            ibl: iblWhite, cg: cgWhite,
+            dirColor: [0.92, 0.97, 1.0], dirIntensity: 48000.0,
+            coveColor: [0.90, 0.96, 1.0], coveMul: 1.15,
+            ledBright: [2.9, 3.1, 3.4], ledSoft: [0.95, 1.02, 1.12]
+          }
+        };
+
+        const ledMaterialInstances = [];
+        let currentLightMode = INITIAL_LIGHT_MODE;
+
+        function setLightProps(entity, color, intensity) {
+          const inst = lm.getInstance(entity);
+          lm.setColor(inst, color);
+          lm.setIntensity(inst, intensity);
+          inst.delete();
+        }
+
+        function applyLightMode(mode) {
+          const p = LIGHT_PROFILES[mode];
+          if (!p) return;
+          currentLightMode = mode;
+          scene.setIndirectLight(p.ibl);
+          view.setColorGrading(p.cg);
+          setLightProps(dirLight, p.dirColor, p.dirIntensity);
+          for (let i = 0; i < covePoints.length; i++) {
+            setLightProps(covePoints[i].entity, p.coveColor, covePoints[i].base * p.coveMul);
+          }
+          for (let i = 0; i < ledMaterialInstances.length; i++) {
+            const item = ledMaterialInstances[i];
+            try { item.mi.setFloat3Parameter("emissiveFactor", item.bright ? p.ledBright : p.ledSoft); } catch (e) {}
+          }
+          document.querySelectorAll(".light-opt").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.mode === mode);
+          });
+        }
+
+        const camState = {
+          target: [1.66, 1.28, -4.35],
+          goalTarget: [1.66, 1.28, -4.35],
+          yaw: 0, pitch: 0, dist: 5.8,
+          goalYaw: 0, goalPitch: 0, goalDist: 5.8
+        };
+
+        function setOrbitFromEyeTarget(eye, target, instant) {
+          const dx = eye[0] - target[0], dy = eye[1] - target[1], dz = eye[2] - target[2];
+          const dist = Math.max(0.35, Math.hypot(dx, dy, dz));
+          const yaw = Math.atan2(dx, dz);
+          const pitch = Math.asin(Math.max(-0.98, Math.min(0.98, dy / dist)));
+          camState.goalTarget = [target[0], target[1], target[2]];
+          camState.goalYaw = yaw;
+          camState.goalPitch = pitch;
+          camState.goalDist = dist;
+          if (instant) {
+            camState.target = [target[0], target[1], target[2]];
+            camState.yaw = yaw;
+            camState.pitch = pitch;
+            camState.dist = dist;
+          }
+        }
+
+        function shortestAngleDelta(from, to) {
+          let d = (to - from) % (Math.PI * 2);
+          if (d > Math.PI) d -= Math.PI * 2;
+          if (d < -Math.PI) d += Math.PI * 2;
+          return d;
+        }
+
+        function computeEye(target, yaw, pitch, dist) {
+          const cp = Math.cos(pitch);
+          return [
+            target[0] + dist * cp * Math.sin(yaw),
+            target[1] + dist * Math.sin(pitch),
+            target[2] + dist * cp * Math.cos(yaw)
+          ];
+        }
+
+        function panTarget(dxPx, dyPx) {
+          const scale = camState.goalDist * 0.0014;
+          const sinY = Math.sin(camState.yaw), cosY = Math.cos(camState.yaw);
+          camState.goalTarget[0] -= dxPx * scale * cosY;
+          camState.goalTarget[2] += dxPx * scale * sinY;
+          camState.goalTarget[1] = Math.max(0.05, Math.min(2.6, camState.goalTarget[1] + dyPx * scale));
+        }
+
+        const activePointers = new Map();
+        let prevPinchDist = 0, prevMid = null, lastTapTime = 0;
+        let autoTour = false, tourAngle = 0, ceilingHiddenManual = false;
+
+        function stopTour() {
+          if (autoTour) {
+            autoTour = false;
+            document.getElementById("btn-tour").classList.remove("active");
+          }
+        }
+
+        canvas.addEventListener("pointerdown", (e) => {
+          canvas.setPointerCapture(e.pointerId);
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
+          stopTour();
+          if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            prevMid = [(pts[0].x + pts[1].x) * 0.5, (pts[0].y + pts[1].y) * 0.5];
+          }
+        });
+
+        canvas.addEventListener("pointermove", (e) => {
+          if (!activePointers.has(e.pointerId)) return;
+          const prev = activePointers.get(e.pointerId);
+          const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+          prev.x = e.clientX; prev.y = e.clientY;
+          if (activePointers.size === 1) {
+            if (prev.button === 2 || e.shiftKey) panTarget(dx, dy);
+            else {
+              const s = isMobile ? 0.0052 : 0.0046;
+              camState.goalYaw -= dx * s;
+              camState.goalPitch = Math.max(-1.25, Math.min(1.48, camState.goalPitch + dy * s));
+            }
+          } else if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            const mid = [(pts[0].x + pts[1].x) * 0.5, (pts[0].y + pts[1].y) * 0.5];
+            if (prevPinchDist > 1) {
+              camState.goalDist = Math.max(0.45, Math.min(12.0, camState.goalDist * (prevPinchDist / Math.max(dist, 1))));
+            }
+            if (prevMid) panTarget(mid[0] - prevMid[0], mid[1] - prevMid[1]);
+            prevPinchDist = dist; prevMid = mid;
+          }
+        });
+
+        function releasePointer(e) {
+          if (activePointers.size === 1 && e.type === "pointerup") {
+            const now = performance.now();
+            if (now - lastTapTime < 280) applyPreset("photo", false);
+            lastTapTime = now;
+          }
+          activePointers.delete(e.pointerId);
+          if (activePointers.size < 2) { prevPinchDist = 0; prevMid = null; }
+        }
+        canvas.addEventListener("pointerup", releasePointer);
+        canvas.addEventListener("pointercancel", releasePointer);
+        canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+        canvas.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          stopTour();
+          camState.goalDist = Math.max(0.45, Math.min(12.0, camState.goalDist * Math.pow(1.0014, e.deltaY)));
+        }, { passive: false });
+
+        function updateProjection() {
+          const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+          const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+          canvas.width = w; canvas.height = h;
+          view.setViewport([0, 0, w, h]);
+          const aspect = w / h;
+          const fov = aspect < 0.72 ? 80 : (aspect < 1.0 ? 74 : 68);
+          camera.setProjectionFov(fov, aspect, 0.05, 60.0, Filament.Camera$Fov.VERTICAL);
+        }
+        updateProjection();
+        window.addEventListener("resize", updateProjection);
+
+        let ceilingEntities = [], frontWallEntities = [];
+        let ceilVisible = true, frontVisible = true, assetReady = false;
+
+        const assetLoader = engine.createAssetLoader();
+        const asset = assetLoader.createAsset(glbBytes);
+
+        applyLightMode(currentLightMode);
+        applyPreset("photo", true);
+
+        asset.loadResources(
+          () => {
+            while (true) {
+              const e = asset.popRenderable();
+              if (e.getId() === 0) { e.delete(); break; }
+              scene.addEntity(e);
+              e.delete();
+            }
+
+            ceilingEntities = [].concat(
+              asset.getEntitiesByPrefix("Ceiling_"),
+              asset.getEntitiesByPrefix("Soffit_"),
+              asset.getEntitiesByPrefix("Cove_LED_")
+            );
+            frontWallEntities = asset.getEntitiesByPrefix("Wall_Front_BehindCam");
+
+            try {
+              const mis = asset.getInstance().getMaterialInstances();
+              for (let i = 0; i < mis.size(); i++) {
+                const mi = mis.get(i);
+                const mn = mi.getName() || "";
+                if (mn === "Mat_LED_Bright") ledMaterialInstances.push({ mi, bright: true });
+                else if (mn === "Mat_LED_Soft") ledMaterialInstances.push({ mi, bright: false });
+                else if (mn === "Mat_Xmas_Decal") { try { mi.setDoubleSided(true); } catch (e) {} }
+              }
+            } catch (e) {}
+
+            assetReady = true;
+            setProgress(100, "加载完成");
+            applyLightMode(currentLightMode);
+            applyPreset("photo", true);
+
+            loaderEl.classList.add("hidden");
+            setTimeout(() => hintToast.classList.add("fade"), 4500);
+          },
+          null,
+          "",
+          4
+        );
+
+        function applyPreset(key, instant) {
+          const p = PRESETS[key];
+          if (!p) return;
+          document.querySelectorAll(".preset-btn").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.preset === key);
+          });
+          ceilingHiddenManual = Boolean(p.cutaway);
+          document.getElementById("btn-ceil").classList.toggle("active", ceilingHiddenManual);
+          stopTour();
+          setOrbitFromEyeTarget(p.eye, p.target, instant);
+        }
+
+        bindSharedUI({
+          onPreset: (k) => applyPreset(k, false),
+          onLight: (m) => applyLightMode(m),
+          onToggleCeil: () => {
+            ceilingHiddenManual = !ceilingHiddenManual;
+            document.getElementById("btn-ceil").classList.toggle("active", ceilingHiddenManual);
+          },
+          onToggleTour: () => {
+            autoTour = !autoTour;
+            document.getElementById("btn-tour").classList.toggle("active", autoTour);
+            if (autoTour) tourAngle = 0;
+          }
+        });
+
+        let lastTime = performance.now();
+        function renderFrame(now) {
+          if (!filamentAlive) return;
+          requestAnimationFrame(renderFrame);
+          const dt = Math.min((now - lastTime) * 0.001, 0.05);
+          lastTime = now;
+
+          if (asset && !assetReady) {
+            while (true) {
+              const e = asset.popRenderable();
+              if (e.getId() === 0) { e.delete(); break; }
+              scene.addEntity(e);
+              e.delete();
+            }
+          }
+
+          let eye;
+          if (autoTour) {
+            tourAngle += dt * 0.28;
+            eye = [2.25 + Math.sin(tourAngle) * 0.72, 1.44 + Math.sin(tourAngle * 0.5) * 0.06, 0.75 + Math.cos(tourAngle * 0.65) * 0.65];
+            setOrbitFromEyeTarget(eye, [1.85 + Math.sin(tourAngle * 0.8) * 0.45, 1.32, -3.95], true);
+          } else {
+            const k = 1.0 - Math.exp(-dt * 9.5);
+            camState.yaw += shortestAngleDelta(camState.yaw, camState.goalYaw) * k;
+            camState.pitch += (camState.goalPitch - camState.pitch) * k;
+            camState.dist += (camState.goalDist - camState.dist) * k;
+            camState.target[0] += (camState.goalTarget[0] - camState.target[0]) * k;
+            camState.target[1] += (camState.goalTarget[1] - camState.target[1]) * k;
+            camState.target[2] += (camState.goalTarget[2] - camState.target[2]) * k;
+            eye = computeEye(camState.target, camState.yaw, camState.pitch, camState.dist);
+          }
+
+          camera.lookAt(eye, camState.target, [0, 1, 0]);
+
+          const wantHideCeil = ceilingHiddenManual || eye[1] > 2.65;
+          if (wantHideCeil === ceilVisible && ceilingEntities.length > 0) {
+            if (wantHideCeil) scene.removeEntities(ceilingEntities);
+            else scene.addEntities(ceilingEntities);
+            ceilVisible = !wantHideCeil;
+          }
+
+          const wantHideFront = eye[2] > 1.38 || wantHideCeil;
+          if (wantHideFront === frontVisible && frontWallEntities.length > 0) {
+            if (wantHideFront) scene.removeEntities(frontWallEntities);
+            else scene.addEntities(frontWallEntities);
+            frontVisible = !wantHideFront;
+          }
+
+          if (renderer.beginFrame(swapChain)) {
+            renderer.renderView(view);
+            renderer.endFrame();
+          }
+          engine.execute();
+        }
+        requestAnimationFrame(renderFrame);
+      }
+
+      // Lazy-loaded Three.js WebGL1 fallback (only fetched if WebGL2/Filament is unavailable!)
+      async function tryStartThreeFallback(glbBytes, reason) {
+        setProgress(65, "正在切换至 WebGL 兼容模式…");
+        try {
+          if (typeof THREE === "undefined") {
+            await loadScript("./fallback/three.min.js");
+            await loadScript("./fallback/OrbitControls.js");
+            await loadScript("./fallback/GLTFLoader.js");
+          }
+        } catch (err) {
+          showFatal("兼容模式加载失败（" + reason + "），请使用 Safari 或 Chrome 浏览器打开。");
+          return;
+        }
+
+        const canvas = createFreshCanvas();
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, failIfMajorPerformanceCaveat: false });
+        } catch (err) {
+          showFatal("当前浏览器不支持 WebGL 3D 渲染（" + reason + "），请使用系统 Safari / Chrome 打开。");
+          return;
+        }
+
+        engineBadge.textContent = "WebGL兼容";
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        renderer.physicallyCorrectLights = true;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1019);
+
+        function buildEnv(tintHex, coveHex) {
+          const envScene = new THREE.Scene();
+          envScene.background = new THREE.Color(0x28241f);
+          envScene.add(new THREE.Mesh(new THREE.BoxGeometry(10, 6, 12), new THREE.MeshBasicMaterial({ color: tintHex, side: THREE.BackSide })));
+          const cMat = new THREE.MeshBasicMaterial({ color: coveHex });
+          const addBar = (w, h, x, y, z) => {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cMat);
+            m.position.set(x, y, z); m.rotation.x = Math.PI / 2; envScene.add(m);
+          };
+          addBar(7.2, 0.7, 0, 2.85, -4.2); addBar(0.7, 9.0, 4.1, 2.85, 0); addBar(7.2, 0.7, 0, 2.85, 4.2);
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          const rt = pmrem.fromScene(envScene, 0.04);
+          pmrem.dispose();
+          return rt.texture;
+        }
+        const envWarm = buildEnv(0x7c6f5d, 0xffe6b8);
+        const envWhite = buildEnv(0x6e7580, 0xeef5ff);
+
+        function computeFov() {
+          const a = window.innerWidth / window.innerHeight;
+          return a < 0.72 ? 80 : (a < 1.0 ? 74 : 68);
+        }
+        const camera = new THREE.PerspectiveCamera(computeFov(), window.innerWidth / window.innerHeight, 0.05, 60);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.075;
+        controls.minDistance = 0.35; controls.maxDistance = 12.0; controls.screenSpacePanning = true;
+
+        const hemi = new THREE.HemisphereLight(0xfff1d6, 0xb8a68e, 1.45); scene.add(hemi);
+        const ptBack = new THREE.PointLight(0xffdfb0, 24, 12, 1.7); ptBack.position.set(2.15, 2.48, -3.72); scene.add(ptBack);
+        const ptRight = new THREE.PointLight(0xffdfb0, 18, 11, 1.7); ptRight.position.set(3.55, 2.48, -1.65); scene.add(ptRight);
+        const ptFront = new THREE.PointLight(0xffdfb0, 17, 11, 1.7); ptFront.position.set(2.05, 2.48, 0.75); scene.add(ptFront);
+        const dir = new THREE.DirectionalLight(0xffe9c8, 1.25); dir.position.set(3.2, 2.65, -2.2); dir.target.position.set(1.2, 0, -2.6); scene.add(dir); scene.add(dir.target);
+        const ptNight = new THREE.PointLight(0x4b74b8, 2.4, 7.0, 1.8); ptNight.position.set(2.15, 1.45, -5.25); scene.add(ptNight);
+
+        const ceilingObjs = [], frontObjs = [], ledMats = [];
+
+        function applyLightMode(mode) {
+          const isWarm = mode === "warm";
+          scene.environment = isWarm ? envWarm : envWhite;
+          renderer.toneMappingExposure = isWarm ? 1.12 : 1.18;
+          hemi.color.setHex(isWarm ? 0xffe9c4 : 0xedf5ff);
+          hemi.intensity = isWarm ? 1.45 : 1.65;
+          const cHex = isWarm ? 0xffd79e : 0xe4f0ff;
+          ptBack.color.setHex(cHex); ptRight.color.setHex(cHex); ptFront.color.setHex(cHex);
+          dir.color.setHex(isWarm ? 0xffe4bc : 0xf0f6ff);
+          ledMats.forEach(({ mat, bright }) => {
+            mat.emissive.setHex(isWarm ? 0xffe2ad : 0xeef6ff);
+            mat.emissiveIntensity = bright ? 3.2 : 0.9;
+          });
+          document.querySelectorAll(".light-opt").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+        }
+
+        let animState = null, ceilingHiddenManual = false, autoTour = false, tourAngle = 0;
+        function applyPreset(key, instant) {
+          const p = PRESETS[key];
+          if (!p) return;
+          document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b.dataset.preset === key));
+          ceilingHiddenManual = Boolean(p.cutaway);
+          document.getElementById("btn-ceil").classList.toggle("active", ceilingHiddenManual);
+          autoTour = false;
+          document.getElementById("btn-tour").classList.remove("active");
+          const toPos = new THREE.Vector3(...p.eye), toTgt = new THREE.Vector3(...p.target);
+          if (instant) { camera.position.copy(toPos); controls.target.copy(toTgt); controls.update(); animState = null; }
+          else animState = { t0: performance.now(), dur: 800, p0: camera.position.clone(), p1: toPos, g0: controls.target.clone(), g1: toTgt };
+        }
+
+        const loader = new THREE.GLTFLoader();
+        loader.parse(glbBytes.buffer.slice(glbBytes.byteOffset, glbBytes.byteOffset + glbBytes.byteLength), "", (gltf) => {
+          scene.add(gltf.scene);
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh) return;
+            const n = o.name || "";
+            if (n.startsWith("Ceiling_") || n.startsWith("Soffit_") || n.startsWith("Cove_LED_")) ceilingObjs.push(o);
+            if (n === "Wall_Front_BehindCam") frontObjs.push(o);
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => {
+              if (!m) return;
+              if (m.name === "Mat_LED_Bright") ledMats.push({ mat: m, bright: true });
+              else if (m.name === "Mat_LED_Soft") ledMats.push({ mat: m, bright: false });
+              else if (m.name === "Mat_Xmas_Decal") { m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
+              else if (m.name === "Mat_Window_Glass") { m.transparent = true; m.opacity = 0.26; m.depthWrite = false; }
+              else if (m.name === "Mat_Picture_Glass") { m.transparent = true; m.opacity = 0.04; m.depthWrite = false; }
+            });
+          });
+          setProgress(100, "加载完成");
+          applyLightMode(INITIAL_LIGHT_MODE);
+          applyPreset("photo", true);
+          loaderEl.classList.add("hidden");
+          setTimeout(() => hintToast.classList.add("fade"), 4500);
+        }, (err) => showFatal("模型解析失败：" + err));
+
+        bindSharedUI({
+          onPreset: (k) => applyPreset(k, false),
+          onLight: (m) => applyLightMode(m),
+          onToggleCeil: () => {
+            ceilingHiddenManual = !ceilingHiddenManual;
+            document.getElementById("btn-ceil").classList.toggle("active", ceilingHiddenManual);
+          },
+          onToggleTour: () => {
+            autoTour = !autoTour;
+            document.getElementById("btn-tour").classList.toggle("active", autoTour);
+            if (autoTour) { animState = null; tourAngle = 0; }
+          }
+        });
+
+        controls.addEventListener("start", () => {
+          animState = null;
+          if (autoTour) { autoTour = false; document.getElementById("btn-tour").classList.remove("active"); }
+        });
+        let lastTap = 0;
+        renderer.domElement.addEventListener("pointerup", (e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          const now = performance.now();
+          if (now - lastTap < 280) applyPreset("photo", false);
+          lastTap = now;
+        });
+        window.addEventListener("resize", () => {
+          camera.fov = computeFov(); camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clk = new THREE.Clock();
+        (function loop() {
+          requestAnimationFrame(loop);
+          const dt = Math.min(clk.getDelta(), 0.05);
+          if (animState) {
+            const t = Math.min((performance.now() - animState.t0) / animState.dur, 1);
+            const e = 1 - Math.pow(1 - t, 3);
+            camera.position.lerpVectors(animState.p0, animState.p1, e);
+            controls.target.lerpVectors(animState.g0, animState.g1, e);
+            if (t >= 1) animState = null;
+          } else if (autoTour) {
+            tourAngle += dt * 0.28;
+            camera.position.set(2.25 + Math.sin(tourAngle) * 0.72, 1.44 + Math.sin(tourAngle * 0.5) * 0.06, 0.75 + Math.cos(tourAngle * 0.65) * 0.65);
+            controls.target.set(1.85 + Math.sin(tourAngle * 0.8) * 0.45, 1.32, -3.95);
+          }
+          controls.update();
+          const hideCeil = ceilingHiddenManual || camera.position.y > 2.65;
+          for (let i = 0; i < ceilingObjs.length; i++) ceilingObjs[i].visible = !hideCeil;
+          const hideFront = camera.position.z > 1.38 || hideCeil;
+          for (let i = 0; i < frontObjs.length; i++) frontObjs[i].visible = !hideFront;
+          renderer.render(scene, camera);
+        })();
+      }
+
+      let uiBound = false;
+      function bindSharedUI(handlers) {
+        if (uiBound) return;
+        uiBound = true;
+        document.getElementById("preset-strip").addEventListener("click", (e) => {
+          const btn = e.target.closest(".preset-btn");
+          if (btn) handlers.onPreset(btn.dataset.preset);
+        });
+        document.getElementById("light-switch").addEventListener("click", (e) => {
+          const btn = e.target.closest(".light-opt");
+          if (btn) handlers.onLight(btn.dataset.mode);
+        });
+        document.getElementById("btn-ceil").addEventListener("click", handlers.onToggleCeil);
+        document.getElementById("btn-tour").addEventListener("click", handlers.onToggleTour);
+        const btnUI = document.getElementById("btn-ui");
+        btnUI.addEventListener("click", () => {
+          const hidden = document.body.classList.toggle("ui-hidden");
+          btnUI.textContent = hidden ? "👁 显示" : "👁 隐藏";
+        });
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
