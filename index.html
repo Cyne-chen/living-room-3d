@@ -860,24 +860,43 @@
 
         asset.loadResources(
           () => {
+            // Drain popRenderable queue cleanly (do not add all schemes blindly!)
             while (true) {
               const e = asset.popRenderable();
               if (e.getId() === 0) { e.delete(); break; }
-              scene.addEntity(e);
               e.delete();
             }
 
-            ceilingEntities = [].concat(
-              asset.getEntitiesByPrefix("Ceiling_"),
-              asset.getEntitiesByPrefix("Soffit_"),
-              asset.getEntitiesByPrefix("Cove_LED_")
-            );
-            frontWallEntities = asset.getEntitiesByPrefix("Wall_Front_BehindCam");
+            // Classify every renderable entity deterministically by its exact glTF name
+            const allR = asset.getRenderableEntities();
+            const permanentEntities = [];
+            ceilingEntities = [];
+            frontWallEntities = [];
+            for (let i = 0; i < DESIGN_KEYS.length; i++) designEntities[DESIGN_KEYS[i]] = [];
 
-            for (let i = 0; i < DESIGN_KEYS.length; i++) {
-              const dk = DESIGN_KEYS[i];
-              designEntities[dk] = asset.getEntitiesByPrefix(dk);
+            for (let i = 0; i < allR.length; i++) {
+              const e = allR[i];
+              const nm = asset.getName(e) || "";
+              let matchedDesign = false;
+              for (let j = 0; j < DESIGN_KEYS.length; j++) {
+                if (nm.startsWith(DESIGN_KEYS[j])) {
+                  designEntities[DESIGN_KEYS[j]].push(e);
+                  matchedDesign = true;
+                  break;
+                }
+              }
+              if (!matchedDesign) {
+                permanentEntities.push(e);
+                if (nm.startsWith("Ceiling_") || nm.startsWith("Soffit_") || nm.startsWith("Cove_LED_")) {
+                  ceilingEntities.push(e);
+                } else if (nm.startsWith("Wall_Front_BehindCam")) {
+                  frontWallEntities.push(e);
+                }
+              }
             }
+
+            // Add permanent apartment shell once
+            if (permanentEntities.length > 0) scene.addEntities(permanentEntities);
 
             try {
               const mis = asset.getInstance().getMaterialInstances();
@@ -934,15 +953,6 @@
           requestAnimationFrame(renderFrame);
           const dt = Math.min((now - lastTime) * 0.001, 0.05);
           lastTime = now;
-
-          if (asset && !assetReady) {
-            while (true) {
-              const e = asset.popRenderable();
-              if (e.getId() === 0) { e.delete(); break; }
-              scene.addEntity(e);
-              e.delete();
-            }
-          }
 
           let eye;
           if (autoTour) {
