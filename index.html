@@ -507,64 +507,33 @@
       }
 
       function buildCubemapTexture(engine, baseSize, levels, tint) {
-        // Prefer true HDR RGBA16F cubemap for crisp realistic glossy floor & marble highlights (fallback to RGBA8)
-        let useHdr = false;
-        let tex;
-        try {
-          tex = Filament.Texture.Builder()
-            .width(baseSize).height(baseSize).levels(levels)
-            .sampler(Filament.Texture$Sampler.SAMPLER_CUBEMAP)
-            .format(Filament.Texture$InternalFormat.RGBA16F)
-            .build(engine);
-          useHdr = true;
-        } catch (e) {
-          tex = Filament.Texture.Builder()
-            .width(baseSize).height(baseSize).levels(levels)
-            .sampler(Filament.Texture$Sampler.SAMPLER_CUBEMAP)
-            .format(Filament.Texture$InternalFormat.RGBA8)
-            .build(engine);
-        }
+        const tex = Filament.Texture.Builder()
+          .width(baseSize).height(baseSize).levels(levels)
+          .sampler(Filament.Texture$Sampler.SAMPLER_CUBEMAP)
+          .format(Filament.Texture$InternalFormat.RGBA8)
+          .build(engine);
 
         for (let lv = 0; lv < levels; lv++) {
           const sz = Math.max(1, baseSize >> lv);
           const blur = lv / Math.max(1, levels - 1);
-          if (useHdr) {
-            const buf = new Float32Array(6 * sz * sz * 4);
-            let ptr = 0;
-            for (let face = 0; face < 6; face++) {
-              for (let py = 0; py < sz; py++) {
-                const v = ((py + 0.5) / sz) * 2.0 - 1.0;
-                for (let px = 0; px < sz; px++) {
-                  const u = ((px + 0.5) / sz) * 2.0 - 1.0;
-                  const d = cubemapDir(face, u, v);
-                  const col = evalRoomRadiance(d[0], d[1], d[2], tint, blur);
-                  buf[ptr++] = col[0];
-                  buf[ptr++] = col[1];
-                  buf[ptr++] = col[2];
-                  buf[ptr++] = 1.0;
-                }
+          const buf = new Uint8Array(6 * sz * sz * 4);
+          let ptr = 0;
+          for (let face = 0; face < 6; face++) {
+            for (let py = 0; py < sz; py++) {
+              const v = ((py + 0.5) / sz) * 2.0 - 1.0;
+              for (let px = 0; px < sz; px++) {
+                const u = ((px + 0.5) / sz) * 2.0 - 1.0;
+                const d = cubemapDir(face, u, v);
+                const col = evalRoomRadiance(d[0], d[1], d[2], tint, blur);
+                // High-contrast mapping so bright cove strips hit 255 while walls stay balanced
+                buf[ptr++] = Math.round(clamp01(col[0] * 0.42) * 255);
+                buf[ptr++] = Math.round(clamp01(col[1] * 0.42) * 255);
+                buf[ptr++] = Math.round(clamp01(col[2] * 0.42) * 255);
+                buf[ptr++] = 255;
               }
             }
-            tex.setImageCube(engine, lv, Filament.PixelBuffer(buf, Filament.PixelDataFormat.RGBA, Filament.PixelDataType.FLOAT));
-          } else {
-            const buf = new Uint8Array(6 * sz * sz * 4);
-            let ptr = 0;
-            for (let face = 0; face < 6; face++) {
-              for (let py = 0; py < sz; py++) {
-                const v = ((py + 0.5) / sz) * 2.0 - 1.0;
-                for (let px = 0; px < sz; px++) {
-                  const u = ((px + 0.5) / sz) * 2.0 - 1.0;
-                  const d = cubemapDir(face, u, v);
-                  const col = evalRoomRadiance(d[0], d[1], d[2], tint, blur);
-                  buf[ptr++] = Math.round(clamp01(col[0] * 0.55) * 255);
-                  buf[ptr++] = Math.round(clamp01(col[1] * 0.55) * 255);
-                  buf[ptr++] = Math.round(clamp01(col[2] * 0.55) * 255);
-                  buf[ptr++] = 255;
-                }
-              }
-            }
-            tex.setImageCube(engine, lv, Filament.PixelBuffer(buf, Filament.PixelDataFormat.RGBA, Filament.PixelDataType.UBYTE));
           }
+          tex.setImageCube(engine, lv, Filament.PixelBuffer(buf, Filament.PixelDataFormat.RGBA, Filament.PixelDataType.UBYTE));
         }
         return tex;
       }
@@ -631,7 +600,7 @@
             runFilament(canvas, glOpts, glbBytes);
           })
           .catch((err) => {
-            console.warn("Filament init failed, falling back:", err);
+            console.error("FILAMENT_FALLBACK_ERR:", err && err.stack ? err.stack : err);
             tryStartThreeFallback(glbBytes, err && err.message ? err.message : "Filament 启动失败");
           });
       }
@@ -682,15 +651,13 @@
 
         const cgWarm = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(0.11, 0.015).contrast(1.08).vibrance(0.08).saturation(1.04)
-          .curves([0.96, 0.96, 0.96], [1.0, 1.0, 1.0], [1.04, 1.04, 1.04]).build(engine);
+          .whiteBalance(0.11, 0.015).contrast(1.08).vibrance(0.08).saturation(1.04).build(engine);
         const cgWhite = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(-0.14, -0.01).contrast(1.07).vibrance(0.06).saturation(0.97)
-          .curves([0.96, 0.96, 0.96], [1.0, 1.0, 1.0], [1.04, 1.04, 1.04]).build(engine);
+          .whiteBalance(-0.14, -0.01).contrast(1.07).vibrance(0.06).saturation(0.97).build(engine);
 
-        const iblSize = isMobile ? 64 : 128;
-        const iblLevels = isMobile ? 7 : 8;
+        const iblSize = 64;
+        const iblLevels = 7;
         const reflWarm = buildCubemapTexture(engine, iblSize, iblLevels, [1.10, 0.88, 0.62]);
         let iblWarm;
         try { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).irradianceSh(3, makeInteriorSH([1.08, 0.88, 0.62])).intensity(44000.0).build(engine); }
@@ -726,7 +693,7 @@
           { entity: createPointLight([2.05, 2.48,  0.80], 190000.0, 10.5, [1.0, 0.84, 0.60]), base: 190000.0 },
           { entity: createPointLight([2.00, 2.38, -1.70], 145000.0, 10.0, [1.0, 0.86, 0.66]), base: 145000.0 }
         ];
-        createPointLight([2.15, 1.45, -5.20], 26000.0, 6.5, [0.35, 0.55, 0.92]);
+        createPointLight([2.15, 1.45, -5.20], 40000.0, 7.0, [0.35, 0.56, 0.95]);
 
         const LIGHT_PROFILES = {
           warm: {
