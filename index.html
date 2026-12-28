@@ -164,43 +164,43 @@
 
     .light-switch {
       display: inline-flex;
-      padding: 3px;
-      border-radius: 20px;
+      padding: 4px;
+      border-radius: 24px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      gap: 3px;
+      gap: 4px;
     }
     .light-opt {
       appearance: none;
       border: none;
       background: transparent;
       color: var(--text-sub);
-      height: 29px;
-      padding: 0 11px;
-      border-radius: 15px;
-      font-size: 12px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 19px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
     }
     .light-opt:active { transform: scale(0.95); }
     .light-opt.active[data-mode="warm"] {
       background: var(--warm-accent);
       color: #1c150c;
-      box-shadow: 0 0 10px rgba(240, 202, 138, 0.45);
+      box-shadow: 0 0 12px rgba(240, 202, 138, 0.45);
     }
     .light-opt.active[data-mode="white"] {
       background: var(--white-accent);
       color: #0e1929;
-      box-shadow: 0 0 10px rgba(220, 236, 255, 0.45);
+      box-shadow: 0 0 12px rgba(220, 236, 255, 0.45);
     }
 
-    .icon-row { display: flex; gap: 6px; }
+    .icon-row { display: flex; gap: 8px; }
     .tool-btn {
       appearance: none;
       border: 1px solid var(--glass-border);
@@ -208,14 +208,14 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       color: var(--text-main);
-      height: 32px;
-      padding: 0 10px;
-      border-radius: 16px;
-      font-size: 11.5px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 19px;
+      font-size: 13.5px;
       font-weight: 500;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       cursor: pointer;
       transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
     }
@@ -229,27 +229,27 @@
     /* Bottom Dual-Deck Dock: Design Scheme Switcher + Camera Presets */
     .bottom-dock {
       position: fixed;
-      left: max(8px, env(safe-area-inset-left));
-      right: max(8px, env(safe-area-inset-right));
-      bottom: max(12px, env(safe-area-inset-bottom));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
       z-index: 20;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       pointer-events: none;
       transition: opacity 0.28s ease, transform 0.28s ease;
     }
 
     #design-caption {
       pointer-events: none;
-      background: rgba(14, 16, 22, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(14, 16, 22, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: var(--text-sub);
-      font-size: 11.5px;
-      padding: 5px 13px;
+      color: var(--text-main);
+      font-size: 13px;
+      padding: 6px 16px;
       border-radius: 999px;
       max-width: 94vw;
       white-space: nowrap;
@@ -260,9 +260,9 @@
     .pill-strip {
       pointer-events: auto;
       display: flex;
-      gap: 5px;
-      padding: 5px;
-      border-radius: 22px;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 26px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(16px);
@@ -278,9 +278,9 @@
       border: none;
       background: transparent;
       color: var(--text-main);
-      padding: 7px 12px;
-      border-radius: 17px;
-      font-size: 12.5px;
+      padding: 10px 16px;
+      border-radius: 20px;
+      font-size: 14.5px;
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
@@ -291,7 +291,7 @@
       background: var(--design-accent);
       color: #19130c;
       font-weight: 700;
-      box-shadow: 0 0 10px rgba(233, 194, 125, 0.38);
+      box-shadow: 0 0 12px rgba(233, 194, 125, 0.42);
     }
 
     .preset-btn {
@@ -299,9 +299,9 @@
       border: none;
       background: transparent;
       color: var(--text-sub);
-      padding: 6px 11px;
-      border-radius: 15px;
-      font-size: 11.5px;
+      padding: 9px 15px;
+      border-radius: 18px;
+      font-size: 13.5px;
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
@@ -309,7 +309,7 @@
     }
     .preset-btn:active { transform: scale(0.95); }
     .preset-btn.active {
-      background: rgba(255, 255, 255, 0.20);
+      background: rgba(255, 255, 255, 0.22);
       color: #ffffff;
       font-weight: 600;
     }
@@ -324,15 +324,15 @@
 
     @media (max-width: 520px) {
       .top-bar { gap: 6px; }
-      .title-pill { padding: 6px 10px; border-radius: 14px; }
-      .title-pill h1 { font-size: 12px; gap: 4px; }
+      .title-pill { padding: 7px 11px; border-radius: 15px; }
+      .title-pill h1 { font-size: 13px; gap: 5px; }
       .title-pill span.sub { display: none; }
-      .engine-badge { font-size: 9px; padding: 1px 5px; }
-      .light-opt { height: 27px; padding: 0 9px; font-size: 11px; }
-      .tool-btn { height: 29px; padding: 0 8px; font-size: 11px; }
-      .design-btn { padding: 6px 10px; font-size: 11.5px; }
-      .preset-btn { padding: 5px 9px; font-size: 11px; }
-      #design-caption { font-size: 11px; padding: 4px 11px; }
+      .engine-badge { font-size: 10px; padding: 2px 6px; }
+      .light-opt { height: 34px; padding: 0 13px; font-size: 13px; }
+      .tool-btn { height: 34px; padding: 0 11px; font-size: 12.5px; }
+      .design-btn { padding: 9px 14px; font-size: 13.5px; }
+      .preset-btn { padding: 8px 13px; font-size: 12.5px; }
+      #design-caption { font-size: 12px; padding: 5px 13px; }
     }
   </style>
 </head>
@@ -342,7 +342,7 @@
   <div id="loader">
     <div class="spinner" id="loader-spin"></div>
     <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    <div id="loader-text">正在加载 6 套客厅 3D 装修方案…</div>
+    <div id="loader-text">正在加载 9 套客厅 3D 装修方案…</div>
   </div>
 
   <div class="top-bar">
@@ -364,10 +364,13 @@
   </div>
 
   <div class="bottom-dock">
-    <div id="design-caption">现代新中式 · 胡桃木格栅隔断 + 岩板功夫茶桌 + 阳台茶区</div>
+    <div id="design-caption">侘寂原木风 · 围合双单椅 + 雕塑原木茶几 + 胡桃木内嵌电视墙</div>
     <div class="pill-strip" id="design-strip" role="group" aria-label="装修风格方案">
       <button class="design-btn" data-design="D0_">现状原貌</button>
-      <button class="design-btn active" data-design="D1_">新中式</button>
+      <button class="design-btn active" data-design="D6_">侘寂原木</button>
+      <button class="design-btn" data-design="D7_">度假云朵</button>
+      <button class="design-btn" data-design="D8_">亲子影院</button>
+      <button class="design-btn" data-design="D1_">新中式</button>
       <button class="design-btn" data-design="D2_">岭南原木</button>
       <button class="design-btn" data-design="D3_">意式轻奢</button>
       <button class="design-btn" data-design="D4_">奶油中古</button>
@@ -397,17 +400,20 @@
 
       const qs = new URLSearchParams(window.location.search);
       const INITIAL_LIGHT_MODE = (qs.get("light") === "white") ? "white" : "warm";
-      const DESIGN_KEYS = ["D0_", "D1_", "D2_", "D3_", "D4_", "D5_"];
+      const DESIGN_KEYS = ["D0_", "D1_", "D2_", "D3_", "D4_", "D5_", "D6_", "D7_", "D8_"];
       const qDesign = (qs.get("design") || "").toUpperCase();
-      const INITIAL_DESIGN = DESIGN_KEYS.includes(qDesign + "_") ? (qDesign + "_") : (DESIGN_KEYS.includes(qDesign) ? qDesign : "D1_");
+      const INITIAL_DESIGN = DESIGN_KEYS.includes(qDesign + "_") ? (qDesign + "_") : (DESIGN_KEYS.includes(qDesign) ? qDesign : "D6_");
 
       const DESIGN_INFO = {
         D0_: "现状原貌 · 保留原始空房、左侧入户门与现有家具，方便一键对比改造效果",
         D1_: "现代新中式 · 软包禅意大沙发 + 双弧形休闲单椅 + 阳台满排可坐储物卡座大柜",
-        D2_: "岭南原木风（180°反向布局）· 左电视原木柜 + 右抹茶绿软转角沙发 + 阳台卡座书桌柜",
+        D2_: "岭南原木风 · 左抹茶绿软转角沙发 + 右橡木格栅藤编电视墙 + 阳台卡座书桌柜",
         D3_: "意式轻奢（围合社交岛）· 焦糖软真皮沙发 + 发光壁炉电视墙 + 阳台岩板卡座与家政柜",
         D4_: "奶油中古风（无茶几亲子厅）· 超大弧形云朵软沙发 + 阳台双衣柜整排可坐大卡座",
-        D5_: "宋式雅致（去客厅化茶厅）· 中央2.2米实木大长桌 + 左满墙书柜 + 阳台整排榻榻米坐柜"
+        D5_: "宋式雅致（去客厅化茶厅）· 中央2.2米实木大长桌 + 左满墙书柜 + 阳台整排榻榻米坐柜",
+        D6_: "侘寂原木风（参考图1风格）· 围合羊羔绒双单椅 + 雕塑原木茶几 + 胡桃木内嵌电视墙",
+        D7_: "度假云朵厅（参考图2风格）· 实木格栅吊顶 + U型双贵妃云朵大沙发 + 悬浮壁挂矮柜",
+        D8_: "亲子影院双核厅 · 中央双面沙发岛 + 85寸满墙影音收纳柜 + 阳台绘本玩具坐柜"
       };
 
       const PRESETS = {
@@ -463,33 +469,36 @@
 
       function evalRoomRadiance(dx, dy, dz, tint, blur) {
         const tr = tint[0], tg = tint[1], tb = tint[2];
-        // Ceiling (+Y) with true HDR glowing cove strips for realistic porcelain floor & marble reflections!
+        // Bright Sunlit Courtyard Window (-Z) — realistic daylight portal driving glossy floor & wood sheen!
+        if (dz < -0.38 && dy > -0.22 && dy < 0.52) {
+          const winMix = clamp01((-dz - 0.38) / 0.28) * (1.0 - blur * 0.35);
+          const sunSpot = Math.exp(-Math.pow((dx - 0.18) / (0.28 + blur * 0.35), 2) - Math.pow((dy - 0.16) / (0.24 + blur * 0.35), 2));
+          const winR = (1.65 + 1.85 * sunSpot) * tr;
+          const winG = (1.58 + 1.65 * sunSpot) * tg;
+          const winB = (1.42 + 1.30 * sunSpot) * tb;
+          return [
+            0.48 * tr * (1 - winMix) + winR * winMix,
+            0.46 * tg * (1 - winMix) + winG * winMix,
+            0.42 * tb * (1 - winMix) + winB * winMix
+          ];
+        }
+        // Ceiling (+Y) with soft architectural cove glow
         if (dy > 0.22) {
           const t = (dy - 0.22) / 0.78;
           const radial = Math.hypot(dx, dz);
-          const coveBand = Math.exp(-Math.pow((radial - 0.54) / (0.12 + blur * 0.32), 2));
-          const bias = (dz < 0.25 ? 1.0 : 0.80) * (dx > -0.35 ? 1.0 : 0.62);
-          const baseCeil = 0.65 + 0.28 * t;
-          const coveBoost = (3.6 - blur * 2.2) * coveBand * bias;
+          const coveBand = Math.exp(-Math.pow((radial - 0.54) / (0.14 + blur * 0.32), 2));
+          const baseCeil = 0.68 + 0.24 * t;
+          const coveBoost = (1.85 - blur * 1.1) * coveBand;
           return [(baseCeil + coveBoost) * tr, (baseCeil + coveBoost) * tg, (baseCeil + coveBoost) * tb];
         }
-        // Night panoramic window (-Z)
-        if (dz < -0.56 && dy > -0.25 && dy < 0.38) {
-          const winMix = clamp01((-dz - 0.56) / 0.25) * (1.0 - blur * 0.55);
-          return [
-            0.38 * tr * (1 - winMix) + 0.025 * winMix,
-            0.36 * tg * (1 - winMix) + 0.055 * winMix,
-            0.33 * tb * (1 - winMix) + 0.125 * winMix
-          ];
-        }
-        // Warm glossy floor bounce (-Y)
+        // Warm sunlit wood/jute floor bounce (-Y)
         if (dy < -0.18) {
-          const fl = 0.30 + 0.14 * (1.0 + dy);
-          return [fl * tr * 1.05, fl * tg * 0.96, fl * tb * 0.84];
+          const fl = 0.38 + 0.16 * (1.0 + dy);
+          return [fl * tr * 1.08, fl * tg * 0.98, fl * tb * 0.84];
         }
-        // Soft architectural off-white walls
-        const upGrad = 0.34 + 0.24 * clamp01((dy + 0.2) / 0.5);
-        return [upGrad * tr, upGrad * tg * 0.98, upGrad * tb * 0.94];
+        // Warm limewash interior walls with soft natural gradient toward window
+        const winGrad = 0.36 + 0.28 * clamp01((-dz + 0.5) / 1.4);
+        return [winGrad * tr, winGrad * tg * 0.97, winGrad * tb * 0.91];
       }
 
       function cubemapDir(face, u, v) {
@@ -646,34 +655,35 @@
           view.setVignetteOptions({ enabled: true, midPoint: 0.72, feather: 0.62, roundness: 0.55, color: [0, 0, 0, 0.28] });
         } catch (e) {}
 
-        const skybox = Filament.Skybox.Builder().color([0.025, 0.045, 0.085, 1.0]).build(engine);
+        const skybox = Filament.Skybox.Builder().color([0.82, 0.88, 0.94, 1.0]).build(engine);
         scene.setSkybox(skybox);
 
         const cgWarm = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(0.11, 0.015).contrast(1.08).vibrance(0.08).saturation(1.04).build(engine);
+          .whiteBalance(0.13, 0.018).contrast(1.16).vibrance(0.12).saturation(1.06).build(engine);
         const cgWhite = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(-0.14, -0.01).contrast(1.07).vibrance(0.06).saturation(0.97).build(engine);
+          .whiteBalance(-0.08, -0.01).contrast(1.14).vibrance(0.10).saturation(1.00).build(engine);
 
         const iblSize = 64;
         const iblLevels = 7;
-        const reflWarm = buildCubemapTexture(engine, iblSize, iblLevels, [1.10, 0.88, 0.62]);
+        const reflWarm = buildCubemapTexture(engine, iblSize, iblLevels, [1.08, 0.94, 0.74]);
         let iblWarm;
-        try { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).irradianceSh(3, makeInteriorSH([1.08, 0.88, 0.62])).intensity(44000.0).build(engine); }
-        catch (e) { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).intensity(44000.0).build(engine); }
+        try { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).irradianceSh(3, makeInteriorSH([1.06, 0.94, 0.76])).intensity(34000.0).build(engine); }
+        catch (e) { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).intensity(34000.0).build(engine); }
 
-        const reflWhite = buildCubemapTexture(engine, iblSize, iblLevels, [0.92, 0.99, 1.12]);
+        const reflWhite = buildCubemapTexture(engine, iblSize, iblLevels, [0.95, 1.00, 1.08]);
         let iblWhite;
-        try { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).irradianceSh(3, makeInteriorSH([0.92, 0.99, 1.10])).intensity(50000.0).build(engine); }
-        catch (e) { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).intensity(50000.0).build(engine); }
+        try { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).irradianceSh(3, makeInteriorSH([0.95, 1.00, 1.08])).intensity(38000.0).build(engine); }
+        catch (e) { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).intensity(38000.0).build(engine); }
 
         const lm = engine.getLightManager();
         const em = Filament.EntityManager.get();
 
+        // Strong diagonal golden sunlight streaming in from the panoramic balcony window (-Z) for sculptural 3D shading!
         const dirLight = em.create();
         Filament.LightManager.Builder(Filament.LightManager$Type.DIRECTIONAL)
-          .color([1.0, 0.86, 0.64]).intensity(42000.0).direction([-0.48, -0.82, -0.32]).castShadows(false).build(engine, dirLight);
+          .color([1.0, 0.89, 0.72]).intensity(86000.0).direction([-0.46, -0.52, 0.72]).castShadows(false).build(engine, dirLight);
         scene.addEntity(dirLight);
 
         function createPointLight(pos, intensity, falloff, color) {
@@ -684,29 +694,33 @@
           return e;
         }
 
+        // Balanced architectural cove fill (never washes out cushion creases!)
         const covePoints = [
-          { entity: createPointLight([1.10, 2.48, -3.72], 170000.0, 9.5, [1.0, 0.84, 0.60]), base: 170000.0 },
-          { entity: createPointLight([2.15, 2.48, -3.72], 195000.0, 9.5, [1.0, 0.84, 0.60]), base: 195000.0 },
-          { entity: createPointLight([3.30, 2.48, -3.72], 185000.0, 9.5, [1.0, 0.84, 0.60]), base: 185000.0 },
-          { entity: createPointLight([3.58, 2.48, -2.35], 160000.0, 9.5, [1.0, 0.84, 0.60]), base: 160000.0 },
-          { entity: createPointLight([3.58, 2.48, -0.45], 160000.0, 9.5, [1.0, 0.84, 0.60]), base: 160000.0 },
-          { entity: createPointLight([2.05, 2.48,  0.80], 190000.0, 10.5, [1.0, 0.84, 0.60]), base: 190000.0 },
-          { entity: createPointLight([2.00, 2.38, -1.70], 145000.0, 10.0, [1.0, 0.86, 0.66]), base: 145000.0 }
+          { entity: createPointLight([1.15, 2.48, -3.72], 82000.0, 9.5, [1.0, 0.88, 0.70]), base: 82000.0 },
+          { entity: createPointLight([2.15, 2.48, -3.72], 92000.0, 9.5, [1.0, 0.88, 0.70]), base: 92000.0 },
+          { entity: createPointLight([3.30, 2.48, -3.72], 85000.0, 9.5, [1.0, 0.88, 0.70]), base: 85000.0 },
+          { entity: createPointLight([3.58, 2.48, -2.35], 76000.0, 9.5, [1.0, 0.88, 0.70]), base: 76000.0 },
+          { entity: createPointLight([3.58, 2.48, -0.45], 72000.0, 9.5, [1.0, 0.88, 0.70]), base: 72000.0 },
+          { entity: createPointLight([2.05, 2.48,  0.80], 78000.0, 10.5, [1.0, 0.88, 0.70]), base: 78000.0 },
+          { entity: createPointLight([2.00, 2.38, -1.70], 62000.0, 10.0, [1.0, 0.90, 0.74]), base: 62000.0 }
         ];
-        createPointLight([2.15, 1.45, -5.20], 40000.0, 7.0, [0.35, 0.56, 0.95]);
+        // Natural daylight portal pouring from the panoramic balcony window
+        const windowPortal = createPointLight([2.15, 1.85, -5.05], 190000.0, 9.5, [1.0, 0.93, 0.80]);
 
         const LIGHT_PROFILES = {
           warm: {
             ibl: iblWarm, cg: cgWarm,
-            dirColor: [1.0, 0.86, 0.64], dirIntensity: 42000.0,
-            coveColor: [1.0, 0.82, 0.56], coveMul: 1.0,
-            ledBright: [3.2, 2.45, 1.55], ledSoft: [1.1, 0.85, 0.55]
+            dirColor: [1.0, 0.89, 0.72], dirIntensity: 86000.0,
+            coveColor: [1.0, 0.86, 0.66], coveMul: 1.0,
+            winColor: [1.0, 0.93, 0.80], winIntensity: 190000.0,
+            ledBright: [2.6, 2.10, 1.40], ledSoft: [0.95, 0.78, 0.54]
           },
           white: {
             ibl: iblWhite, cg: cgWhite,
-            dirColor: [0.92, 0.97, 1.0], dirIntensity: 48000.0,
-            coveColor: [0.90, 0.96, 1.0], coveMul: 1.15,
-            ledBright: [2.9, 3.1, 3.4], ledSoft: [0.95, 1.02, 1.12]
+            dirColor: [0.95, 0.98, 1.0], dirIntensity: 90000.0,
+            coveColor: [0.94, 0.97, 1.0], coveMul: 1.12,
+            winColor: [0.94, 0.98, 1.0], winIntensity: 210000.0,
+            ledBright: [2.5, 2.75, 3.0], ledSoft: [0.88, 0.95, 1.04]
           }
         };
 
@@ -727,6 +741,7 @@
           scene.setIndirectLight(p.ibl);
           view.setColorGrading(p.cg);
           setLightProps(dirLight, p.dirColor, p.dirIntensity);
+          setLightProps(windowPortal, p.winColor, p.winIntensity);
           for (let i = 0; i < covePoints.length; i++) {
             setLightProps(covePoints[i].entity, p.coveColor, covePoints[i].base * p.coveMul);
           }
