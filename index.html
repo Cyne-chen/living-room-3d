@@ -417,18 +417,18 @@
       };
 
       const PRESETS = {
-        photo:   { eye: [2.78, 1.46,  1.35], target: [1.66, 1.28, -4.35], cutaway: false },
-        sofa:    { eye: [3.05, 1.38, -1.65], target: [0.45, 1.05, -2.15], cutaway: false },
-        tv:      { eye: [1.15, 1.32, -1.55], target: [3.85, 1.15, -2.05], cutaway: false },
-        balcony: { eye: [2.10, 1.42, -2.10], target: [2.15, 0.95, -4.90], cutaway: false },
-        top:     { eye: [2.15, 2.34,  1.32], target: [2.15, 0.45, -2.65], cutaway: false }
+        photo:   { eye: [2.78, 1.46,  1.30], target: [1.66, 1.28, -4.35], cutaway: false },
+        sofa:    { eye: [3.05, 1.38, -1.65], target: [0.55, 1.05, -2.15], cutaway: false },
+        tv:      { eye: [1.15, 1.32, -1.55], target: [3.75, 1.15, -2.05], cutaway: false },
+        balcony: { eye: [2.10, 1.42, -2.10], target: [2.15, 0.95, -4.85], cutaway: false },
+        top:     { eye: [2.15, 2.24,  1.28], target: [2.15, 0.45, -2.65], cutaway: false }
       };
 
-      // Strict indoor bounding box so the camera never exits walls, floor, or ceiling
-      const ROOM_MIN = [0.34, 0.36, -5.18];
-      const ROOM_MAX = [3.96, 2.36,  1.38];
-      const TGT_MIN  = [0.45, 0.30, -4.95];
-      const TGT_MAX  = [3.85, 2.10,  1.05];
+      // Strict indoor bounding box (generous margin inside all 4 walls, floor & soffit)
+      const ROOM_MIN = [0.42, 0.45, -5.05];
+      const ROOM_MAX = [3.88, 2.28,  1.32];
+      const TGT_MIN  = [0.50, 0.35, -4.90];
+      const TGT_MAX  = [3.80, 2.05,  1.00];
 
       function clampVal(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
       function clampTargetInside(t) {
@@ -437,23 +437,31 @@
         t[2] = clampVal(t[2], TGT_MIN[2], TGT_MAX[2]);
         return t;
       }
-      function clampEyeInsideRoom(target, eye) {
-        let tMax = 1.0;
+      function maxIndoorDistForDir(target, dx, dy, dz) {
+        let dMax = 5.85;
+        const dirs = [dx, dy, dz];
         for (let i = 0; i < 3; i++) {
-          const d = eye[i] - target[i];
+          const d = dirs[i];
           if (d > 1e-5) {
-            const t = (ROOM_MAX[i] - target[i]) / d;
-            if (t < tMax) tMax = t;
+            const hit = (ROOM_MAX[i] - target[i]) / d;
+            if (hit < dMax) dMax = hit;
           } else if (d < -1e-5) {
-            const t = (ROOM_MIN[i] - target[i]) / d;
-            if (t < tMax) tMax = t;
+            const hit = (ROOM_MIN[i] - target[i]) / d;
+            if (hit < dMax) dMax = hit;
           }
         }
-        tMax = clampVal(tMax, 0.08, 1.0);
+        return clampVal(dMax, 0.45, 5.85);
+      }
+      function clampEyeInsideRoom(target, eye) {
+        const dx = eye[0] - target[0], dy = eye[1] - target[1], dz = eye[2] - target[2];
+        const dist = Math.hypot(dx, dy, dz);
+        if (dist < 1e-5) return [target[0], target[1], target[2]];
+        const maxD = maxIndoorDistForDir(target, dx / dist, dy / dist, dz / dist);
+        const useD = Math.min(dist, maxD);
         return [
-          clampVal(target[0] + (eye[0] - target[0]) * tMax, ROOM_MIN[0], ROOM_MAX[0]),
-          clampVal(target[1] + (eye[1] - target[1]) * tMax, ROOM_MIN[1], ROOM_MAX[1]),
-          clampVal(target[2] + (eye[2] - target[2]) * tMax, ROOM_MIN[2], ROOM_MAX[2])
+          clampVal(target[0] + (dx / dist) * useD, ROOM_MIN[0], ROOM_MAX[0]),
+          clampVal(target[1] + (dy / dist) * useD, ROOM_MIN[1], ROOM_MAX[1]),
+          clampVal(target[2] + (dz / dist) * useD, ROOM_MIN[2], ROOM_MAX[2])
         ];
       }
 
@@ -856,7 +864,9 @@
             const pts = Array.from(activePointers.values());
             const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
             const mid = [(pts[0].x + pts[1].x) * 0.5, (pts[0].y + pts[1].y) * 0.5];
-            if (prevPinchDist > 1) camState.goalDist = Math.max(0.45, Math.min(5.8, camState.goalDist * (prevPinchDist / Math.max(dist, 1))));
+            const cp = Math.cos(camState.goalPitch);
+            const maxD = maxIndoorDistForDir(camState.goalTarget, cp * Math.sin(camState.goalYaw), Math.sin(camState.goalPitch), cp * Math.cos(camState.goalYaw));
+            if (prevPinchDist > 1) camState.goalDist = clampVal(camState.goalDist * (prevPinchDist / Math.max(dist, 1)), 0.45, maxD);
             if (prevMid) panTarget(mid[0] - prevMid[0], mid[1] - prevMid[1]);
             prevPinchDist = dist; prevMid = mid;
           }
@@ -875,7 +885,9 @@
         canvas.addEventListener("contextmenu", (e) => e.preventDefault());
         canvas.addEventListener("wheel", (e) => {
           e.preventDefault(); stopTour();
-          camState.goalDist = Math.max(0.45, Math.min(5.8, camState.goalDist * Math.pow(1.0014, e.deltaY)));
+          const cp = Math.cos(camState.goalPitch);
+          const maxD = maxIndoorDistForDir(camState.goalTarget, cp * Math.sin(camState.goalYaw), Math.sin(camState.goalPitch), cp * Math.cos(camState.goalYaw));
+          camState.goalDist = clampVal(camState.goalDist * Math.pow(1.0014, e.deltaY), 0.45, maxD);
         }, { passive: false });
 
         function updateProjection() {
@@ -1024,6 +1036,10 @@
             const k = 1.0 - Math.exp(-dt * 9.5);
             camState.yaw += shortestAngleDelta(camState.yaw, camState.goalYaw) * k;
             camState.pitch += (camState.goalPitch - camState.pitch) * k;
+            clampTargetInside(camState.goalTarget);
+            const gcp = Math.cos(camState.goalPitch);
+            const gMaxD = maxIndoorDistForDir(camState.goalTarget, gcp * Math.sin(camState.goalYaw), Math.sin(camState.goalPitch), gcp * Math.cos(camState.goalYaw));
+            if (camState.goalDist > gMaxD) camState.goalDist = gMaxD;
             camState.dist += (camState.goalDist - camState.dist) * k;
             camState.target[0] += (camState.goalTarget[0] - camState.target[0]) * k;
             camState.target[1] += (camState.goalTarget[1] - camState.target[1]) * k;
@@ -1035,18 +1051,11 @@
 
           camera.lookAt(eye, camState.target, [0, 1, 0]);
 
-          const wantHideCeil = ceilingHiddenManual || eye[1] > 2.65;
+          const wantHideCeil = ceilingHiddenManual;
           if (wantHideCeil === ceilVisible && ceilingEntities.length > 0) {
             if (wantHideCeil) scene.removeEntities(ceilingEntities);
             else scene.addEntities(ceilingEntities);
             ceilVisible = !wantHideCeil;
-          }
-
-          const wantHideFront = eye[2] > 1.38 || wantHideCeil;
-          if (wantHideFront === frontVisible && frontWallEntities.length > 0) {
-            if (wantHideFront) scene.removeEntities(frontWallEntities);
-            else scene.addEntities(frontWallEntities);
-            frontVisible = !wantHideFront;
           }
 
           if (renderer.beginFrame(swapChain)) {
@@ -1249,10 +1258,9 @@
           controls.target.set(tArr[0], tArr[1], tArr[2]);
           const eArr = clampEyeInsideRoom(tArr, [camera.position.x, camera.position.y, camera.position.z]);
           camera.position.set(eArr[0], eArr[1], eArr[2]);
-          const hideCeil = ceilingHiddenManual || camera.position.y > 2.65;
+          const hideCeil = ceilingHiddenManual;
           for (let i = 0; i < ceilingObjs.length; i++) ceilingObjs[i].visible = !hideCeil;
-          const hideFront = camera.position.z > 1.38 || hideCeil;
-          for (let i = 0; i < frontObjs.length; i++) frontObjs[i].visible = !hideFront;
+          for (let i = 0; i < frontObjs.length; i++) frontObjs[i].visible = true;
           renderer.render(scene, camera);
         })();
       }
