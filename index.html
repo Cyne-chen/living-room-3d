@@ -403,11 +403,11 @@
 
       const DESIGN_INFO = {
         D0_: "现状原貌 · 保留原始空房与现有家具，方便一键对比改造效果",
-        D1_: "现代新中式（江南茶韵）· 胡桃木格栅 + 岩板功夫茶桌 + 阳台茶区",
-        D2_: "岭南原木风（自然藤编）· 浅橡木储物隔断 + 藤编休闲椅 + 满墙收纳柜",
-        D3_: "意式轻奢（广深大平层）· 香槟金长虹玻璃 + 真皮L型沙发 + 岩板发光酒柜",
-        D4_: "奶油中古风（软糯亲子）· 弧形奶油壁龛 + 云朵沙发 + 靠窗亲子坐榻",
-        D5_: "宋式雅致（去客厅化茶厅）· 细木格栅 + 满墙宋式书架电视墙 + 阳台大板茶桌"
+        D1_: "现代新中式 · 软包禅意大沙发 + 双弧形休闲单椅 + 阳台满排可坐储物卡座大柜",
+        D2_: "岭南原木风（180°反向布局）· 左电视原木柜 + 右抹茶绿软转角沙发 + 阳台卡座书桌柜",
+        D3_: "意式轻奢（围合社交岛）· 焦糖软真皮沙发 + 发光壁炉电视墙 + 阳台全景落地窗吧台",
+        D4_: "奶油中古风（无茶几亲子厅）· 超大弧形云朵软沙发 + 阳台双衣柜整排可坐大卡座",
+        D5_: "宋式雅致（去客厅化茶厅）· 中央2.2米实木大长桌 + 左满墙书柜 + 阳台整排榻榻米坐柜"
       };
 
       const PRESETS = {
@@ -463,28 +463,32 @@
 
       function evalRoomRadiance(dx, dy, dz, tint, blur) {
         const tr = tint[0], tg = tint[1], tb = tint[2];
-        if (dy > 0.25) {
-          const t = (dy - 0.25) / 0.75;
+        // Ceiling (+Y) with true HDR glowing cove strips for realistic porcelain floor & marble reflections!
+        if (dy > 0.22) {
+          const t = (dy - 0.22) / 0.78;
           const radial = Math.hypot(dx, dz);
-          const coveBand = Math.exp(-Math.pow((radial - 0.52) / (0.16 + blur * 0.35), 2));
-          const bias = (dz < 0.2 ? 1.0 : 0.75) * (dx > -0.3 ? 1.0 : 0.65);
-          const baseCeil = 0.58 + 0.20 * t;
-          const coveBoost = (1.65 - blur * 0.85) * coveBand * bias;
+          const coveBand = Math.exp(-Math.pow((radial - 0.54) / (0.12 + blur * 0.32), 2));
+          const bias = (dz < 0.25 ? 1.0 : 0.80) * (dx > -0.35 ? 1.0 : 0.62);
+          const baseCeil = 0.65 + 0.28 * t;
+          const coveBoost = (3.6 - blur * 2.2) * coveBand * bias;
           return [(baseCeil + coveBoost) * tr, (baseCeil + coveBoost) * tg, (baseCeil + coveBoost) * tb];
         }
-        if (dz < -0.58 && dy > -0.25 && dy < 0.38) {
-          const winMix = clamp01((-dz - 0.58) / 0.25) * (1.0 - blur * 0.55);
+        // Night panoramic window (-Z)
+        if (dz < -0.56 && dy > -0.25 && dy < 0.38) {
+          const winMix = clamp01((-dz - 0.56) / 0.25) * (1.0 - blur * 0.55);
           return [
-            0.42 * tr * (1 - winMix) + 0.03 * winMix,
-            0.40 * tg * (1 - winMix) + 0.06 * winMix,
-            0.37 * tb * (1 - winMix) + 0.13 * winMix
+            0.38 * tr * (1 - winMix) + 0.025 * winMix,
+            0.36 * tg * (1 - winMix) + 0.055 * winMix,
+            0.33 * tb * (1 - winMix) + 0.125 * winMix
           ];
         }
-        if (dy < -0.20) {
-          const fl = 0.32 + 0.12 * (1.0 + dy);
-          return [fl * tr * 1.04, fl * tg * 0.96, fl * tb * 0.84];
+        // Warm glossy floor bounce (-Y)
+        if (dy < -0.18) {
+          const fl = 0.30 + 0.14 * (1.0 + dy);
+          return [fl * tr * 1.05, fl * tg * 0.96, fl * tb * 0.84];
         }
-        const upGrad = 0.36 + 0.22 * clamp01((dy + 0.2) / 0.5);
+        // Soft architectural off-white walls
+        const upGrad = 0.34 + 0.24 * clamp01((dy + 0.2) / 0.5);
         return [upGrad * tr, upGrad * tg * 0.98, upGrad * tb * 0.94];
       }
 
@@ -503,31 +507,64 @@
       }
 
       function buildCubemapTexture(engine, baseSize, levels, tint) {
-        const tex = Filament.Texture.Builder()
-          .width(baseSize).height(baseSize).levels(levels)
-          .sampler(Filament.Texture$Sampler.SAMPLER_CUBEMAP)
-          .format(Filament.Texture$InternalFormat.RGBA8)
-          .build(engine);
+        // Prefer true HDR RGBA16F cubemap for crisp realistic glossy floor & marble highlights (fallback to RGBA8)
+        let useHdr = false;
+        let tex;
+        try {
+          tex = Filament.Texture.Builder()
+            .width(baseSize).height(baseSize).levels(levels)
+            .sampler(Filament.Texture$Sampler.SAMPLER_CUBEMAP)
+            .format(Filament.Texture$InternalFormat.RGBA16F)
+            .build(engine);
+          useHdr = true;
+        } catch (e) {
+          tex = Filament.Texture.Builder()
+            .width(baseSize).height(baseSize).levels(levels)
+            .sampler(Filament.Texture$Sampler.SAMPLER_CUBEMAP)
+            .format(Filament.Texture$InternalFormat.RGBA8)
+            .build(engine);
+        }
+
         for (let lv = 0; lv < levels; lv++) {
           const sz = Math.max(1, baseSize >> lv);
           const blur = lv / Math.max(1, levels - 1);
-          const buf = new Uint8Array(6 * sz * sz * 4);
-          let ptr = 0;
-          for (let face = 0; face < 6; face++) {
-            for (let py = 0; py < sz; py++) {
-              const v = ((py + 0.5) / sz) * 2.0 - 1.0;
-              for (let px = 0; px < sz; px++) {
-                const u = ((px + 0.5) / sz) * 2.0 - 1.0;
-                const d = cubemapDir(face, u, v);
-                const col = evalRoomRadiance(d[0], d[1], d[2], tint, blur);
-                buf[ptr++] = Math.round(clamp01(col[0] * 0.65) * 255);
-                buf[ptr++] = Math.round(clamp01(col[1] * 0.65) * 255);
-                buf[ptr++] = Math.round(clamp01(col[2] * 0.65) * 255);
-                buf[ptr++] = 255;
+          if (useHdr) {
+            const buf = new Float32Array(6 * sz * sz * 4);
+            let ptr = 0;
+            for (let face = 0; face < 6; face++) {
+              for (let py = 0; py < sz; py++) {
+                const v = ((py + 0.5) / sz) * 2.0 - 1.0;
+                for (let px = 0; px < sz; px++) {
+                  const u = ((px + 0.5) / sz) * 2.0 - 1.0;
+                  const d = cubemapDir(face, u, v);
+                  const col = evalRoomRadiance(d[0], d[1], d[2], tint, blur);
+                  buf[ptr++] = col[0];
+                  buf[ptr++] = col[1];
+                  buf[ptr++] = col[2];
+                  buf[ptr++] = 1.0;
+                }
               }
             }
+            tex.setImageCube(engine, lv, Filament.PixelBuffer(buf, Filament.PixelDataFormat.RGBA, Filament.PixelDataType.FLOAT));
+          } else {
+            const buf = new Uint8Array(6 * sz * sz * 4);
+            let ptr = 0;
+            for (let face = 0; face < 6; face++) {
+              for (let py = 0; py < sz; py++) {
+                const v = ((py + 0.5) / sz) * 2.0 - 1.0;
+                for (let px = 0; px < sz; px++) {
+                  const u = ((px + 0.5) / sz) * 2.0 - 1.0;
+                  const d = cubemapDir(face, u, v);
+                  const col = evalRoomRadiance(d[0], d[1], d[2], tint, blur);
+                  buf[ptr++] = Math.round(clamp01(col[0] * 0.55) * 255);
+                  buf[ptr++] = Math.round(clamp01(col[1] * 0.55) * 255);
+                  buf[ptr++] = Math.round(clamp01(col[2] * 0.55) * 255);
+                  buf[ptr++] = 255;
+                }
+              }
+            }
+            tex.setImageCube(engine, lv, Filament.PixelBuffer(buf, Filament.PixelDataFormat.RGBA, Filament.PixelDataType.UBYTE));
           }
-          tex.setImageCube(engine, lv, Filament.PixelBuffer(buf, Filament.PixelDataFormat.RGBA, Filament.PixelDataType.UBYTE));
         }
         return tex;
       }
@@ -636,26 +673,29 @@
         view.setCamera(camera);
         view.setPostProcessingEnabled(true);
         view.setAntiAliasing(Filament.View$AntiAliasing.FXAA);
+        try {
+          view.setVignetteOptions({ enabled: true, midPoint: 0.72, feather: 0.62, roundness: 0.55, color: [0, 0, 0, 0.28] });
+        } catch (e) {}
 
         const skybox = Filament.Skybox.Builder().color([0.025, 0.045, 0.085, 1.0]).build(engine);
         scene.setSkybox(skybox);
 
         const cgWarm = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(0.11, 0.015).contrast(1.03).saturation(1.04).build(engine);
+          .whiteBalance(0.11, 0.015).contrast(1.07).vibrance(0.08).saturation(1.04).build(engine);
         const cgWhite = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(-0.14, -0.01).contrast(1.03).saturation(0.96).build(engine);
+          .whiteBalance(-0.14, -0.01).contrast(1.06).vibrance(0.06).saturation(0.97).build(engine);
 
         const reflWarm = buildCubemapTexture(engine, 64, 7, [1.10, 0.88, 0.62]);
         let iblWarm;
-        try { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).irradianceSh(3, makeInteriorSH([1.08, 0.88, 0.62])).intensity(46000.0).build(engine); }
-        catch (e) { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).intensity(46000.0).build(engine); }
+        try { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).irradianceSh(3, makeInteriorSH([1.08, 0.88, 0.62])).intensity(42000.0).build(engine); }
+        catch (e) { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).intensity(42000.0).build(engine); }
 
         const reflWhite = buildCubemapTexture(engine, 64, 7, [0.92, 0.99, 1.12]);
         let iblWhite;
-        try { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).irradianceSh(3, makeInteriorSH([0.92, 0.99, 1.10])).intensity(52000.0).build(engine); }
-        catch (e) { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).intensity(52000.0).build(engine); }
+        try { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).irradianceSh(3, makeInteriorSH([0.92, 0.99, 1.10])).intensity(48000.0).build(engine); }
+        catch (e) { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).intensity(48000.0).build(engine); }
 
         const lm = engine.getLightManager();
         const em = Filament.EntityManager.get();
@@ -905,6 +945,7 @@
                 const mn = mi.getName() || "";
                 if (mn === "Mat_LED_Bright") ledMaterialInstances.push({ mi, bright: true });
                 else if (mn === "Mat_LED_Soft") ledMaterialInstances.push({ mi, bright: false });
+                else if (mn === "Mat_D_ContactShadow") { try { mi.setDepthWrite(false); } catch (e) {} }
                 else if (mn === "Mat_Xmas_Decal" || mn === "Mat_D_SheerCurtain") { try { mi.setDoubleSided(true); } catch (e) {} }
               }
             } catch (e) {}
