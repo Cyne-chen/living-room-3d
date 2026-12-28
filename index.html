@@ -510,36 +510,40 @@
 
       function evalRoomRadiance(dx, dy, dz, tint, blur) {
         const tr = tint[0], tg = tint[1], tb = tint[2];
-        // Bright Sunlit Courtyard Window (-Z) — realistic daylight portal driving glossy floor & wood sheen!
-        if (dz < -0.38 && dy > -0.22 && dy < 0.52) {
-          const winMix = clamp01((-dz - 0.38) / 0.28) * (1.0 - blur * 0.35);
-          const sunSpot = Math.exp(-Math.pow((dx - 0.18) / (0.28 + blur * 0.35), 2) - Math.pow((dy - 0.16) / (0.24 + blur * 0.35), 2));
-          const winR = (1.65 + 1.85 * sunSpot) * tr;
-          const winG = (1.58 + 1.65 * sunSpot) * tg;
-          const winB = (1.42 + 1.30 * sunSpot) * tb;
+        // Crisp Architectural Daylight Window-Grid + Sunlit Garden Horizon (-Z) for realistic tile & wood reflections!
+        if (dz < -0.34 && dy > -0.24 && dy < 0.50) {
+          const winMix = clamp01((-dz - 0.34) / 0.22) * (1.0 - blur * 0.28);
+          // Subtle window mullion bars for authentic architectural reflections on floor & marble
+          const mullion = (Math.abs(Math.sin(dx * 16.0)) < 0.08 || Math.abs(dy - 0.10) < 0.03) ? (0.45 + 0.55 * blur) : 1.0;
+          const sunSpot = Math.exp(-Math.pow((dx - 0.22) / (0.24 + blur * 0.35), 2) - Math.pow((dy - 0.22) / (0.20 + blur * 0.35), 2));
+          // Lower window reflects lush green garden; upper window reflects bright warm sky
+          const gardenMix = clamp01((0.08 - dy) / 0.28);
+          const winR = ((1.95 * (1 - gardenMix) + 0.65 * gardenMix) + 2.2 * sunSpot) * mullion * tr;
+          const winG = ((1.90 * (1 - gardenMix) + 0.92 * gardenMix) + 2.0 * sunSpot) * mullion * tg;
+          const winB = ((1.78 * (1 - gardenMix) + 0.52 * gardenMix) + 1.55 * sunSpot) * mullion * tb;
           return [
-            0.48 * tr * (1 - winMix) + winR * winMix,
-            0.46 * tg * (1 - winMix) + winG * winMix,
-            0.42 * tb * (1 - winMix) + winB * winMix
+            0.36 * tr * (1 - winMix) + winR * winMix,
+            0.34 * tg * (1 - winMix) + winG * winMix,
+            0.31 * tb * (1 - winMix) + winB * winMix
           ];
         }
-        // Ceiling (+Y) with soft architectural cove glow
+        // Architectural ceiling (+Y) with soft warm cove strip
         if (dy > 0.22) {
           const t = (dy - 0.22) / 0.78;
           const radial = Math.hypot(dx, dz);
-          const coveBand = Math.exp(-Math.pow((radial - 0.54) / (0.14 + blur * 0.32), 2));
-          const baseCeil = 0.68 + 0.24 * t;
-          const coveBoost = (1.85 - blur * 1.1) * coveBand;
+          const coveBand = Math.exp(-Math.pow((radial - 0.54) / (0.13 + blur * 0.32), 2));
+          const baseCeil = 0.52 + 0.20 * t;
+          const coveBoost = (1.65 - blur * 1.0) * coveBand;
           return [(baseCeil + coveBoost) * tr, (baseCeil + coveBoost) * tg, (baseCeil + coveBoost) * tb];
         }
-        // Warm sunlit wood/jute floor bounce (-Y)
+        // Warm sunlit wood & jute floor bounce (-Y)
         if (dy < -0.18) {
-          const fl = 0.38 + 0.16 * (1.0 + dy);
-          return [fl * tr * 1.08, fl * tg * 0.98, fl * tb * 0.84];
+          const fl = 0.30 + 0.14 * (1.0 + dy);
+          return [fl * tr * 1.10, fl * tg * 0.96, fl * tb * 0.80];
         }
-        // Warm limewash interior walls with soft natural gradient toward window
-        const winGrad = 0.36 + 0.28 * clamp01((-dz + 0.5) / 1.4);
-        return [winGrad * tr, winGrad * tg * 0.97, winGrad * tb * 0.91];
+        // Rich architectural contrast on interior walls (brighter toward window, deeper toward back)
+        const winGrad = 0.26 + 0.32 * clamp01((-dz + 0.55) / 1.45);
+        return [winGrad * tr, winGrad * tg * 0.96, winGrad * tb * 0.89];
       }
 
       function cubemapDir(face, u, v) {
@@ -686,7 +690,7 @@
 
         const camEntity = Filament.EntityManager.get().create();
         const camera = engine.createCamera(camEntity);
-        camera.setExposure(11.5, 1.0 / 125.0, 100.0);
+        camera.setExposure(10.6, 1.0 / 125.0, 100.0);
 
         view.setScene(scene);
         view.setCamera(camera);
@@ -701,10 +705,10 @@
 
         const cgWarm = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(0.13, 0.018).contrast(1.16).vibrance(0.12).saturation(1.06).build(engine);
+          .whiteBalance(0.14, 0.02).contrast(1.16).vibrance(0.14).saturation(1.07).build(engine);
         const cgWhite = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(-0.08, -0.01).contrast(1.14).vibrance(0.10).saturation(1.00).build(engine);
+          .whiteBalance(-0.07, -0.01).contrast(1.14).vibrance(0.11).saturation(1.01).build(engine);
 
         const iblSize = 64;
         const iblLevels = 7;
