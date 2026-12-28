@@ -364,17 +364,17 @@
   </div>
 
   <div class="bottom-dock">
-    <div id="design-caption">侘寂原木风 · 围合双单椅 + 雕塑原木茶几 + 胡桃木内嵌电视墙</div>
-    <div class="pill-strip" id="design-strip" role="group" aria-label="装修风格方案">
+    <div id="design-caption">方案一 · 围合双单椅 + 雕塑原木茶几 + 胡桃木内嵌电视墙</div>
+    <div class="pill-strip" id="design-strip" role="group" aria-label="装修方案">
       <button class="design-btn" data-design="D0_">现状原貌</button>
-      <button class="design-btn active" data-design="D6_">侘寂原木</button>
-      <button class="design-btn" data-design="D7_">度假云朵</button>
-      <button class="design-btn" data-design="D8_">亲子影院</button>
-      <button class="design-btn" data-design="D1_">新中式</button>
-      <button class="design-btn" data-design="D2_">岭南原木</button>
-      <button class="design-btn" data-design="D3_">意式轻奢</button>
-      <button class="design-btn" data-design="D4_">奶油中古</button>
-      <button class="design-btn" data-design="D5_">宋式雅致</button>
+      <button class="design-btn active" data-design="D6_">方案一</button>
+      <button class="design-btn" data-design="D7_">方案二</button>
+      <button class="design-btn" data-design="D8_">方案三</button>
+      <button class="design-btn" data-design="D1_">方案四</button>
+      <button class="design-btn" data-design="D2_">方案五</button>
+      <button class="design-btn" data-design="D3_">方案六</button>
+      <button class="design-btn" data-design="D4_">方案七</button>
+      <button class="design-btn" data-design="D5_">方案八</button>
     </div>
     <div class="pill-strip" id="preset-strip" role="group" aria-label="快捷视角">
       <button class="preset-btn active" data-preset="photo">原图视角</button>
@@ -406,23 +406,56 @@
 
       const DESIGN_INFO = {
         D0_: "现状原貌 · 保留原始空房、左侧入户门与现有家具，方便一键对比改造效果",
-        D1_: "现代新中式 · 软包禅意大沙发 + 双弧形休闲单椅 + 阳台满排可坐储物卡座大柜",
-        D2_: "岭南原木风 · 左抹茶绿软转角沙发 + 右橡木格栅藤编电视墙 + 阳台卡座书桌柜",
-        D3_: "意式轻奢（围合社交岛）· 焦糖软真皮沙发 + 发光壁炉电视墙 + 阳台岩板卡座与家政柜",
-        D4_: "奶油中古风（无茶几亲子厅）· 超大弧形云朵软沙发 + 阳台双衣柜整排可坐大卡座",
-        D5_: "宋式雅致（去客厅化茶厅）· 中央2.2米实木大长桌 + 左满墙书柜 + 阳台整排榻榻米坐柜",
-        D6_: "侘寂原木风（参考图1风格）· 围合羊羔绒双单椅 + 雕塑原木茶几 + 胡桃木内嵌电视墙",
-        D7_: "度假云朵厅（参考图2风格）· 实木格栅吊顶 + U型双贵妃云朵大沙发 + 悬浮壁挂矮柜",
-        D8_: "亲子影院双核厅 · 中央双面沙发岛 + 85寸满墙影音收纳柜 + 阳台绘本玩具坐柜"
+        D6_: "方案一 · 围合羊羔绒双单椅 + 雕塑原木茶几 + 胡桃木内嵌电视墙 + 阳台坐柜",
+        D7_: "方案二 · 实木格栅吊顶 + U型双贵妃云朵大沙发 + 悬浮壁挂矮柜 + 阳台休闲区",
+        D8_: "方案三 · 中央双面沙发岛 + 85寸满墙影音收纳柜 + 阳台绘本玩具坐柜",
+        D1_: "方案四 · 软包大沙发 + 双弧形休闲单椅 + 阳台满排可坐储物卡座大柜",
+        D2_: "方案五 · 抹茶绿软转角沙发 + 橡木格栅藤编电视墙 + 阳台卡座书桌柜",
+        D3_: "方案六 · 焦糖软真皮沙发 + 发光壁炉电视墙 + 阳台岩板卡座与家政柜",
+        D4_: "方案七 · 无茶几弧形云朵软沙发 + 阳台双衣柜整排可坐大卡座",
+        D5_: "方案八 · 去客厅化中央2.2米实木大长桌 + 左满墙书柜 + 阳台整排榻榻米坐柜"
       };
 
       const PRESETS = {
         photo:   { eye: [2.78, 1.46,  1.35], target: [1.66, 1.28, -4.35], cutaway: false },
         sofa:    { eye: [3.05, 1.38, -1.65], target: [0.45, 1.05, -2.15], cutaway: false },
-        tv:      { eye: [1.15, 1.32, -1.55], target: [4.15, 1.15, -2.05], cutaway: false },
-        balcony: { eye: [2.10, 1.42, -2.10], target: [2.15, 0.95, -5.10], cutaway: false },
-        top:     { eye: [2.15, 6.50,  1.65], target: [2.15, 0.35, -2.55], cutaway: true  }
+        tv:      { eye: [1.15, 1.32, -1.55], target: [3.85, 1.15, -2.05], cutaway: false },
+        balcony: { eye: [2.10, 1.42, -2.10], target: [2.15, 0.95, -4.90], cutaway: false },
+        top:     { eye: [2.15, 2.34,  1.32], target: [2.15, 0.45, -2.65], cutaway: false }
       };
+
+      // Strict indoor bounding box so the camera never exits walls, floor, or ceiling
+      const ROOM_MIN = [0.34, 0.36, -5.18];
+      const ROOM_MAX = [3.96, 2.36,  1.38];
+      const TGT_MIN  = [0.45, 0.30, -4.95];
+      const TGT_MAX  = [3.85, 2.10,  1.05];
+
+      function clampVal(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+      function clampTargetInside(t) {
+        t[0] = clampVal(t[0], TGT_MIN[0], TGT_MAX[0]);
+        t[1] = clampVal(t[1], TGT_MIN[1], TGT_MAX[1]);
+        t[2] = clampVal(t[2], TGT_MIN[2], TGT_MAX[2]);
+        return t;
+      }
+      function clampEyeInsideRoom(target, eye) {
+        let tMax = 1.0;
+        for (let i = 0; i < 3; i++) {
+          const d = eye[i] - target[i];
+          if (d > 1e-5) {
+            const t = (ROOM_MAX[i] - target[i]) / d;
+            if (t < tMax) tMax = t;
+          } else if (d < -1e-5) {
+            const t = (ROOM_MIN[i] - target[i]) / d;
+            if (t < tMax) tMax = t;
+          }
+        }
+        tMax = clampVal(tMax, 0.08, 1.0);
+        return [
+          clampVal(target[0] + (eye[0] - target[0]) * tMax, ROOM_MIN[0], ROOM_MAX[0]),
+          clampVal(target[1] + (eye[1] - target[1]) * tMax, ROOM_MIN[1], ROOM_MAX[1]),
+          clampVal(target[2] + (eye[2] - target[2]) * tMax, ROOM_MIN[2], ROOM_MAX[2])
+        ];
+      }
 
       const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
@@ -785,7 +818,8 @@
           const sinY = Math.sin(camState.yaw), cosY = Math.cos(camState.yaw);
           camState.goalTarget[0] -= dxPx * scale * cosY;
           camState.goalTarget[2] += dxPx * scale * sinY;
-          camState.goalTarget[1] = Math.max(0.05, Math.min(2.6, camState.goalTarget[1] + dyPx * scale));
+          camState.goalTarget[1] += dyPx * scale;
+          clampTargetInside(camState.goalTarget);
         }
 
         const activePointers = new Map();
@@ -822,7 +856,7 @@
             const pts = Array.from(activePointers.values());
             const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
             const mid = [(pts[0].x + pts[1].x) * 0.5, (pts[0].y + pts[1].y) * 0.5];
-            if (prevPinchDist > 1) camState.goalDist = Math.max(0.45, Math.min(12.0, camState.goalDist * (prevPinchDist / Math.max(dist, 1))));
+            if (prevPinchDist > 1) camState.goalDist = Math.max(0.45, Math.min(5.8, camState.goalDist * (prevPinchDist / Math.max(dist, 1))));
             if (prevMid) panTarget(mid[0] - prevMid[0], mid[1] - prevMid[1]);
             prevPinchDist = dist; prevMid = mid;
           }
@@ -841,7 +875,7 @@
         canvas.addEventListener("contextmenu", (e) => e.preventDefault());
         canvas.addEventListener("wheel", (e) => {
           e.preventDefault(); stopTour();
-          camState.goalDist = Math.max(0.45, Math.min(12.0, camState.goalDist * Math.pow(1.0014, e.deltaY)));
+          camState.goalDist = Math.max(0.45, Math.min(5.8, camState.goalDist * Math.pow(1.0014, e.deltaY)));
         }, { passive: false });
 
         function updateProjection() {
@@ -994,7 +1028,9 @@
             camState.target[0] += (camState.goalTarget[0] - camState.target[0]) * k;
             camState.target[1] += (camState.goalTarget[1] - camState.target[1]) * k;
             camState.target[2] += (camState.goalTarget[2] - camState.target[2]) * k;
+            clampTargetInside(camState.target);
             eye = computeEye(camState.target, camState.yaw, camState.pitch, camState.dist);
+            eye = clampEyeInsideRoom(camState.target, eye);
           }
 
           camera.lookAt(eye, camState.target, [0, 1, 0]);
@@ -1081,7 +1117,7 @@
         const camera = new THREE.PerspectiveCamera(computeFov(), window.innerWidth / window.innerHeight, 0.05, 60);
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true; controls.dampingFactor = 0.075;
-        controls.minDistance = 0.35; controls.maxDistance = 12.0; controls.screenSpacePanning = true;
+        controls.minDistance = 0.45; controls.maxDistance = 5.8; controls.screenSpacePanning = true;
 
         const hemi = new THREE.HemisphereLight(0xfff1d6, 0xb8a68e, 1.45); scene.add(hemi);
         const ptBack = new THREE.PointLight(0xffdfb0, 24, 12, 1.7); ptBack.position.set(2.15, 2.48, -3.72); scene.add(ptBack);
@@ -1209,6 +1245,10 @@
             controls.target.set(1.85 + Math.sin(tourAngle * 0.8) * 0.45, 1.32, -3.95);
           }
           controls.update();
+          const tArr = clampTargetInside([controls.target.x, controls.target.y, controls.target.z]);
+          controls.target.set(tArr[0], tArr[1], tArr[2]);
+          const eArr = clampEyeInsideRoom(tArr, [camera.position.x, camera.position.y, camera.position.z]);
+          camera.position.set(eArr[0], eArr[1], eArr[2]);
           const hideCeil = ceilingHiddenManual || camera.position.y > 2.65;
           for (let i = 0; i < ceilingObjs.length; i++) ceilingObjs[i].visible = !hideCeil;
           const hideFront = camera.position.z > 1.38 || hideCeil;
