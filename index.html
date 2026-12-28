@@ -402,10 +402,10 @@
       const INITIAL_DESIGN = DESIGN_KEYS.includes(qDesign + "_") ? (qDesign + "_") : (DESIGN_KEYS.includes(qDesign) ? qDesign : "D1_");
 
       const DESIGN_INFO = {
-        D0_: "现状原貌 · 保留原始空房与现有家具，方便一键对比改造效果",
+        D0_: "现状原貌 · 保留原始空房、左侧入户门与现有家具，方便一键对比改造效果",
         D1_: "现代新中式 · 软包禅意大沙发 + 双弧形休闲单椅 + 阳台满排可坐储物卡座大柜",
         D2_: "岭南原木风（180°反向布局）· 左电视原木柜 + 右抹茶绿软转角沙发 + 阳台卡座书桌柜",
-        D3_: "意式轻奢（围合社交岛）· 焦糖软真皮沙发 + 发光壁炉电视墙 + 阳台全景落地窗吧台",
+        D3_: "意式轻奢（围合社交岛）· 焦糖软真皮沙发 + 发光壁炉电视墙 + 阳台岩板卡座与家政柜",
         D4_: "奶油中古风（无茶几亲子厅）· 超大弧形云朵软沙发 + 阳台双衣柜整排可坐大卡座",
         D5_: "宋式雅致（去客厅化茶厅）· 中央2.2米实木大长桌 + 左满墙书柜 + 阳台整排榻榻米坐柜"
       };
@@ -682,20 +682,24 @@
 
         const cgWarm = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(0.11, 0.015).contrast(1.07).vibrance(0.08).saturation(1.04).build(engine);
+          .whiteBalance(0.11, 0.015).contrast(1.08).vibrance(0.08).saturation(1.04)
+          .curves([0.96, 0.96, 0.96], [1.0, 1.0, 1.0], [1.04, 1.04, 1.04]).build(engine);
         const cgWhite = Filament.ColorGrading.Builder()
           .toneMapping(Filament.ColorGrading$ToneMapping.ACES)
-          .whiteBalance(-0.14, -0.01).contrast(1.06).vibrance(0.06).saturation(0.97).build(engine);
+          .whiteBalance(-0.14, -0.01).contrast(1.07).vibrance(0.06).saturation(0.97)
+          .curves([0.96, 0.96, 0.96], [1.0, 1.0, 1.0], [1.04, 1.04, 1.04]).build(engine);
 
-        const reflWarm = buildCubemapTexture(engine, 64, 7, [1.10, 0.88, 0.62]);
+        const iblSize = isMobile ? 64 : 128;
+        const iblLevels = isMobile ? 7 : 8;
+        const reflWarm = buildCubemapTexture(engine, iblSize, iblLevels, [1.10, 0.88, 0.62]);
         let iblWarm;
-        try { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).irradianceSh(3, makeInteriorSH([1.08, 0.88, 0.62])).intensity(42000.0).build(engine); }
-        catch (e) { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).intensity(42000.0).build(engine); }
+        try { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).irradianceSh(3, makeInteriorSH([1.08, 0.88, 0.62])).intensity(44000.0).build(engine); }
+        catch (e) { iblWarm = Filament.IndirectLight.Builder().reflections(reflWarm).intensity(44000.0).build(engine); }
 
-        const reflWhite = buildCubemapTexture(engine, 64, 7, [0.92, 0.99, 1.12]);
+        const reflWhite = buildCubemapTexture(engine, iblSize, iblLevels, [0.92, 0.99, 1.12]);
         let iblWhite;
-        try { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).irradianceSh(3, makeInteriorSH([0.92, 0.99, 1.10])).intensity(48000.0).build(engine); }
-        catch (e) { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).intensity(48000.0).build(engine); }
+        try { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).irradianceSh(3, makeInteriorSH([0.92, 0.99, 1.10])).intensity(50000.0).build(engine); }
+        catch (e) { iblWhite = Filament.IndirectLight.Builder().reflections(reflWhite).intensity(50000.0).build(engine); }
 
         const lm = engine.getLightManager();
         const em = Filament.EntityManager.get();
